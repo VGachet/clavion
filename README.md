@@ -36,12 +36,57 @@ Core-only build (no JUCE download, fast): `-DCLAVION_BUILD_PLUGIN=OFF`.
 
 ## Using it in Live
 
-Put Clavion on a MIDI track. On the track with your instrument, set "MIDI From" to the Clavion track (output "Clavion") and Monitor to "In". Details: [docs/user/live-routing.md](docs/user/live-routing.md).
+### Why two tracks
 
-Output modes:
-- **Plain MIDI** on one channel. Slides are silent.
-- **Mono bend**: slides and porta become channel pitch bend. Works with any instrument that follows pitch bend, such as Simpler with a one-shot or a synth without MPE. Set the same pitch bend range in Clavion and in the instrument. One gliding line at a time.
-- **MPE**: per-note pan, fine pitch, Mod X/Y and slides, for MPE synths such as Wavetable.
+Live does not host third-party MIDI effect plugins: a VST3 or AU can only be an instrument or an audio effect. Clavion is
+therefore an **instrument** that sends MIDI out instead of sound. Dropping it on a track that already has an instrument
+replaces that instrument. The notes reach your sound through a second track that listens to the Clavion track
+("MIDI From"). Other piano roll plugins for Live work the same way.
+
+### First setup (once)
+
+1. Build Clavion (see [Build](#build)) or install the VST3 / AU in `~/Library/Audio/Plug-Ins/`.
+2. Live > Settings > Plug-Ins: turn on **Use VST3 Plug-In System Folders** and **Use Audio Units v2**, then **Rescan**.
+   Clavion appears in the browser under Plug-Ins > Temper Lab.
+
+### Routing, step by step
+
+1. **Clavion track.** Create an empty MIDI track (Cmd+Shift+T, Ctrl+Shift+T on Windows) and drag Clavion onto it.
+   Drop it on an empty track or on the empty space below the tracks, never on a track that already holds an
+   instrument. This track makes no sound.
+2. **Sound track.** On another MIDI track, load the instrument you want to play (Drum Rack, Simpler, Drift,
+   Wavetable, a third-party synth...).
+3. **Show the I/O section** if the routing menus are hidden: View > In/Out, or Cmd+Option+I (Ctrl+Alt+I on Windows).
+   In Session view the menus appear under the clip slots of each track; in Arrangement view they appear to the right
+   of the track names. In Session view the small **I/O** button at the bottom right of the mixer also toggles them.
+4. **On the sound track** (not the Clavion track):
+   - **MIDI From**, first menu: the Clavion track (for example "1-MIDI");
+   - **MIDI From**, second menu, just below: **Clavion** (not "Pre FX" or "Post FX");
+   - **Monitor**: **In**. With "Auto" the track only listens while it is armed.
+5. Start Live's transport. Clavion plays its pattern in a loop, locked to Live's tempo and bar position, and the
+   sound track plays it.
+
+Tips:
+- Select both tracks and press Cmd+G (Ctrl+G) to group them: they stay together and fold into one row.
+- Several sound tracks can listen to the same Clavion track (layering).
+- To give each sound its own pattern, use one Clavion track per sound track.
+- Notes also go through when you click the keyboard on the left of Clavion or play the typing piano (audition), so you
+  can check the routing without starting the transport.
+- To record the result as a Live clip, drag the **Drag MIDI** button onto a clip slot, or arm the sound track and record
+  (it records what it receives from Clavion).
+
+### Output modes (button "Out")
+
+| Mode | What is sent | Use it with |
+|---|---|---|
+| **Plain** (default, channel 1 to 16) | notes, velocity, release velocity | any instrument. Pan, Mod X/Y, fine pitch, slides and porta are **not sent** |
+| **Mono bend** | notes, plus slides, porta and fine pitch as channel pitch bend | any instrument that follows pitch bend: Simpler or Sampler with a one-shot (808, bass), synths without MPE. Set the **same pitch bend range** in Clavion and in the instrument. One gliding line at a time |
+| **MPE** | one channel per note: per-note pitch bend (fine pitch, slides, porta), CC74 (Mod X), channel pressure (Mod Y), CC10 (pan) | MPE instruments: Live's Wavetable, Drift, Meld, Sampler with MPE on; third-party MPE synths. Enable MPE in the instrument and use the same pitch bend range (48 by default) |
+
+**Per-note pan:** it is only sent in **MPE** mode, as CC10 on each note's channel, and only instruments that map CC10
+to pan follow it. Live's own instruments and Drum Racks do not use CC10, so the pan lane has no audible effect on them
+(in a Drum Rack, pan is set per pad). In FL Studio, per-note pan works because FL's own plugins read it directly; Live
+has no equivalent. The other per-note properties (velocity, release, repeats) work in every mode.
 
 Shortcuts follow FL Studio. On AZERTY, letter shortcuts follow the printed letter and the digit-row zooms and the typing piano follow the key position. Full table: [docs/tests/TESTS_MANUELS.md, appendix A](docs/tests/TESTS_MANUELS.md#annexe-a--raccourcis-de-clavion).
 

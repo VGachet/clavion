@@ -22,12 +22,15 @@ Durée estimée : sections 0 à 5 environ 1 h 30 ; section 7 (comparaison avec F
 ## 1. Chargement, état, routage
 
 - [ ] **T-1.1** Charger Clavion en VST3 puis en AU : l'interface s'ouvre (1280×780), redimensionnable, sans erreur.
-- [ ] **T-1.2** Menu Clavion > File > Load demo pattern : 4 mesures (accords en vert, mélodie en rose). Lancer la lecture de Live : la piste B joue en boucle sur 4 mesures, calée sur le tempo.
+- [ ] **T-1.2** Menu Clavion > File > Load demo pattern : 4 mesures (accords en turquoise, mélodie en rose). Lancer la lecture de Live : la piste B joue en boucle sur 4 mesures, calée sur le tempo.
 - [ ] **T-1.3** Sauver le set, fermer Live, rouvrir : notes, couleurs, propriétés, longueur du pattern, snap, gamme, mode de sortie, disposition clavier et marqueurs sont identiques.
 - [ ] **T-1.4** Undo de Live (Cmd+Z avec le focus hors du plugin) : ne casse pas l'état de Clavion.
 - [ ] **T-1.5** Deux instances de Clavion sur deux pistes : chacune a son propre pattern et sa propre sortie. Copier dans l'une (Cmd+C) puis coller dans l'autre (Cmd+V) fonctionne.
 - [ ] **T-1.6** Fermer l'éditeur pendant un glisser de note, ou pendant qu'un dialogue d'outil est ouvert : pas de crash ; le pattern revient à l'état d'avant le geste.
 - [ ] **T-1.7** Un set sauvé avec la version M0 (si tu en as un) se recharge : notes conservées, réglages par défaut pour le reste (migration d'état v1 vers v2).
+- [ ] **T-1.8** Style « chrome » : polices Chakra Petch (textes) et Pirata One (logo, titres de dialogue, onglet de l'Event lane) bien chargées, pas de police système de remplacement, en VST3 comme en AU.
+- [ ] **T-1.9** Molettes des dialogues : glisser vers le haut ou la droite augmente, l'anneau blanc et l'étiquette de valeur suivent ; double clic = valeur par défaut. Panning, Fine pitch et Time du Strum partent du haut (centre).
+- [ ] **T-1.10** Réduire la fenêtre à sa largeur minimale : les boutons de droite (OUT, KEYS, DRAG MIDI…) disparaissent proprement, rien ne se chevauche. Les menus déroulants (combo, menu Clavion) restent lisibles.
 
 ## 2. Lecture et synchronisation
 
@@ -36,7 +39,7 @@ Durée estimée : sections 0 à 5 environ 1 h 30 ; section 7 (comparaison avec F
 - [ ] **T-2.3** Cliquer ailleurs dans l'arrangement pendant la lecture (saut) : aucune note bloquée.
 - [ ] **T-2.4** Stop pendant une note longue : la note s'arrête aussitôt.
 - [ ] **T-2.5** Pendant la lecture, supprimer une note en cours : elle s'arrête (pas de note bloquée). La modifier ou la déplacer : le changement s'entend au tour suivant.
-- [ ] **T-2.6** Tête de lecture : une ligne verte suit la lecture dans la grille et la règle, modulo la longueur du pattern.
+- [ ] **T-2.6** Tête de lecture : une ligne blanche suit la lecture dans la grille et la règle, modulo la longueur du pattern.
 - [ ] **T-2.7** Taille de buffer audio 32, puis 2048 : timing identique.
 - [ ] **T-2.8** Jouer sur un clavier MIDI branché à la piste A (Monitor = In) : les notes passent vers B (MIDI thru).
 
@@ -71,7 +74,7 @@ Prépare le pattern de démo. Teste chaque outil avec sa touche (P, B, N, D, T, 
 
 ### Select (E), Zoom (Z), Playback (Y)
 - [ ] **T-3.20** (SE-1, M-12) Select : clic = sélection ; glisser = rectangle ; Shift = ajoute ou retire. Dans Draw, Cmd + glisser = rectangle ; Cmd + clic dans le vide ou clic droit dans le vide = tout désélectionner.
-- [ ] **T-3.21** Les notes sélectionnées sont rouges avec un contour blanc. Le menu Group regroupe : cliquer un membre sélectionne tout le groupe.
+- [ ] **T-3.21** Les notes sélectionnées sont rouges (reflet chromé). Le menu Group regroupe : cliquer un membre sélectionne tout le groupe.
 - [ ] **T-3.22** (ZO-1) Zoom : glisser = zoom sur la zone ; clic = dézoom. (ZO-2) Dans les autres outils, Cmd + glisser droit = zoom sur la zone.
 - [ ] **T-3.23** (PL-1) Playback : glisser horizontalement joue les notes sous la souris (scrub).
 
@@ -80,24 +83,24 @@ Prépare le pattern de démo. Teste chaque outil avec sa touche (P, B, N, D, T, 
 - [ ] **T-3.25** (M-8) Shift gauche + glisser droit : déplace la vue.
 - [ ] **T-3.26** Molette : défilement vertical. Shift + molette ou geste horizontal du trackpad : défilement horizontal. Cmd + molette ou pincement : zoom horizontal à la souris.
 - [ ] **T-3.27** (M-13) Cmd + glisser sur la règle, ou double clic : sélection temporelle (bande rouge) et sélection des notes. Cmd + glisser sur le clavier : sélection d'une plage de hauteurs.
-- [ ] **T-3.28** Glisser le triangle orange de la règle : change la longueur du pattern (et de la boucle jouée).
+- [ ] **T-3.28** Glisser le losange chromé de la règle : change la longueur du pattern (et de la boucle jouée).
 - [ ] **T-3.29** Clic droit sur la règle : ajouter un marqueur, fixer la fin du pattern, insérer ou supprimer l'espace de la sélection temporelle.
 - [ ] **T-3.30** Le séparateur entre la grille et l'Event lane se déplace à la souris.
 
 ## 4. Event lane et propriétés de note
 
 - [ ] **T-4.1** (PROP-1, PROP-2) La liste en bas à gauche propose Velocity, Panning, Release, Mod X, Mod Y, Fine pitch, Repeats. F = suivante ; Shift+F = précédente.
-- [ ] **T-4.2** (PROP-3) Sucettes : Pan et Fine pitch partent du centre ; les autres partent du bas. Avec une sélection, seules les notes sélectionnées changent.
+- [ ] **T-4.2** (PROP-3) Tiges à tête en losange : Pan et Fine pitch partent du centre ; les autres partent du bas. Avec une sélection, seules les notes sélectionnées changent.
 - [ ] **T-4.3** Glisser gauche : tracé libre. Glisser droit : ligne droite (EV-1). Shift + glisser : même valeur pour toutes les notes traversées (PROP-4). Alt + clic : valeur par défaut (PROP-5).
 - [ ] **T-4.4** (PROP-6) Alt + molette sur une note dans la grille : change la propriété affichée ; Cmd+Alt + molette : réglage fin.
 - [ ] **T-4.5** (PROP-9) La barre d'état affiche par exemple « Velocity - 92% », « Panning - 30% left », « Fine pitch - +540 cents ».
 - [ ] **T-4.6** (PROP-7) Déplacer une note : ses propriétés la suivent.
-- [ ] **T-4.7** Velocity : la piste B joue plus fort ou plus faible. Release : la note-off porte la release velocity (visible dans un moniteur MIDI).
+- [ ] **T-4.7** Velocity : la piste B joue plus fort ou plus faible. En sortie Plain, le pan, Mod X/Y et le fine pitch ne sont pas envoyés (voir sections 8 et 8 bis). Release : la note-off porte la release velocity (visible dans un moniteur MIDI).
 - [ ] **T-4.8** Repeats (1/16, etc.) : la note est rejouée à cette cadence ; des traits apparaissent dans la note.
 
 ## 5. Clavier : AZERTY et QWERTY dans Live
 
-Teste avec le Mac en AZERTY, puis si possible avec la disposition « ABC » (QWERTY) dans les préférences macOS. Le bouton « Keys: AZERTY* » doit suivre (`*` = détection automatique). Clique d'abord dans la grille pour donner le focus au plugin.
+Teste avec le Mac en AZERTY, puis si possible avec la disposition « ABC » (QWERTY) dans les préférences macOS. Le bouton « KEYS AZERTY* » doit suivre (`*` = détection automatique). Clique d'abord dans la grille pour donner le focus au plugin.
 
 - [ ] **T-5.1** (KBD-1) Le bouton Keys affiche AZERTY en français, QWERTY en ABC. Forcer une disposition dans son menu fonctionne.
 - [ ] **T-5.2** (KBD-2) Outils par la **lettre imprimée** : sur AZERTY, la touche Z (à la place du W QWERTY) = Zoom ; A = rien ; P = Draw. Cmd+Z = Undo ; Cmd+A = Select all ; Opt+A = Arpeggiate.
@@ -105,7 +108,7 @@ Teste avec le Mac en AZERTY, puis si possible avec la disposition « ABC » (QWE
 - [ ] **T-5.4** (KBD-10) **Cmd+Q, Cmd+W, Cmd+S, Cmd+H, Cmd+,** ne sont jamais capturés : ils agissent sur Live.
 - [ ] **T-5.5** La barre d'espace lance ou arrête la lecture de Live même quand le plugin a le focus.
 - [ ] **T-5.6** Pour chaque ligne du tableau de l'annexe A : le raccourci agit dans Clavion **et** ne déclenche pas aussi l'action de Live. Note les conflits, en particulier : Cmd+T (nouvelle piste audio dans Live), Cmd+D, Cmd+G, Cmd+M, Cmd+B, Cmd+U, Cmd+L, Cmd+flèches, Suppr, Retour arrière, Pg.Préc/Pg.Suiv. (KBD-11)
-- [ ] **T-5.7** (KBD-5, KBD-6) Cmd+T active le clavier de saisie (bouton « Piano C4 » vert, lettres jaunes sur le clavier de gauche). Sur AZERTY : W S X D C V G B H N J , = do4 à si4 ; A é Z " E R ( T … = do5 et au-dessus. La forme est la même qu'en QWERTY (position physique).
+- [ ] **T-5.7** (KBD-5, KBD-6) Cmd+T active le clavier de saisie (bouton « PIANO C4 » chromé, lettres dans des étiquettes chromées sur le clavier de gauche). Sur AZERTY : W S X D C V G B H N J , = do4 à si4 ; A é Z " E R ( T … = do5 et au-dessus. La forme est la même qu'en QWERTY (position physique).
 - [ ] **T-5.8** (KBD-9) Accord de 3 touches maintenues puis relâchées une par une : chaque note s'arrête à son relâchement, aucune ne reste bloquée. Maintenir une touche longtemps (répétition auto) : une seule note.
 - [ ] **T-5.9** Piano actif : P seul joue une note ; Shift+P = outil Draw. Cmd+Z marche toujours.
 - [ ] **T-5.10** Boutons − et + : changent l'octave (C3 à C8) ; le libellé suit.
@@ -148,7 +151,7 @@ Pour chaque outil, le dialogue s'ouvre en haut à droite de la grille. Tout rég
 
 - [ ] **T-8.1** Bouton « Out » > MPE, plage de pitch bend 48. Piste C (Wavetable MPE) : la démo joue correctement.
 - [ ] **T-8.2** Fine pitch d'une note à +500 cents : elle sonne une quarte plus haut ; les autres notes de l'accord ne bougent pas.
-- [ ] **T-8.3** Pan par note : chaque note de l'accord sort à sa place dans le panoramique (si le synthé utilise CC10 par note). Mod X : brillance (CC74). Mod Y : pression.
+- [ ] **T-8.3** Pan par note : avec un synthé MPE tiers qui associe le CC10 au panoramique, chaque note de l'accord sort à sa place. Avec Wavetable et les autres instruments de Live, pas d'effet audible : c'est attendu, Live n'utilise pas le CC10 (voir [live-routing.md](../user/live-routing.md)). Vérifier au moins dans un moniteur MIDI que le CC10 part sur le canal de chaque note. Mod X : brillance (CC74). Mod Y : pression.
 - [ ] **T-8.4** Slide (outil S, puis dessiner une note de même couleur qui chevauche) : la note en cours glisse vers la hauteur de la slide note. Porta (O) : glissement court depuis la note précédente.
 - [ ] **T-8.5** Repasser en « Plain MIDI » canal 3 : la piste B ne reçoit plus que le canal 3 ; pas de note bloquée au changement.
 - [ ] **T-8.6** Plus de 15 notes simultanées en MPE : les plus anciennes sont volées proprement, sans note bloquée.
@@ -157,7 +160,7 @@ Pour chaque outil, le dialogue s'ouvre en haut à droite de la grille. Tout rég
 
 Piste D : Simpler avec un one-shot (808 ou basse), « MIDI From » = la piste de Clavion, « Monitor » = In. Dans Simpler, régler la plage de pitch bend à 12 demi-tons. Le nom et l'emplacement exacts de ce réglage sont à vérifier dans ta version de Live ; si Simpler n'a pas 12, prendre la valeur qu'il propose et la même dans Clavion.
 
-- [ ] **T-8b.1** Bouton « Out » > Mono bend > canal 1, puis « Pitch bend range » > 12. Le bouton affiche « Mono 1 ».
+- [ ] **T-8b.1** Bouton « Out » > Mono bend > canal 1, puis « Pitch bend range » > 12. Le bouton affiche « OUT MONO CH 1 ».
 - [ ] **T-8b.2** Note longue en do3 + slide note (S) de même couleur en sol3 qui démarre au milieu : le one-shot glisse d'une quinte pendant la longueur de la slide note, puis reste en sol.
 - [ ] **T-8b.3** Deux slides enchaînées (sol3 puis mi3) : la seconde part de sol, pas de do.
 - [ ] **T-8b.4** Slide de couleur différente de la note : aucun effet.
