@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - name: macOS
-            os: macos-14
+            os: macos-latest
             werror: "ON"
             pluginval_zip: pluginval_macOS.zip
             pluginval_bin: pluginval.app/Contents/MacOS/pluginval
@@ -77,7 +77,7 @@ jobs:
 
   sanitizers:
     name: Core tests (${{ matrix.sanitizer }})
-    runs-on: macos-14
+    runs-on: macos-latest
     strategy:
       fail-fast: false
       matrix:
