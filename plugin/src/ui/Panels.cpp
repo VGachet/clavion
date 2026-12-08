@@ -98,12 +98,26 @@ void ToolPanel::addSection(const juce::String& name)
     items_.push_back(std::move(it));
 }
 
+namespace {
+
+/** The value box is built before the panel joins the editor (and its look
+    and feel), so its colours are set on the slider itself. */
+void styleKnobTextBox(juce::Slider& s)
+{
+    s.setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    s.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
+    s.setColour(juce::Slider::textBoxTextColourId, theme::text);
+}
+
+} // namespace
+
 void ToolPanel::addKnob(const juce::String& name, double min, double max, double step, float& value,
                         std::function<juce::String(double)> format)
 {
     auto s = std::make_unique<juce::Slider>(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow);
     s->setRange(min, max, step);
     s->setValue(value, juce::dontSendNotification);
+    styleKnobTextBox(*s);
     s->setTextBoxStyle(juce::Slider::TextBoxBelow, true, 66, 16);
     s->setDoubleClickReturnValue(true, value);
     s->setWantsKeyboardFocus(false);
@@ -133,6 +147,7 @@ void ToolPanel::addIntKnob(const juce::String& name, int min, int max, int& valu
     auto s = std::make_unique<juce::Slider>(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow);
     s->setRange(min, max, 1.0);
     s->setValue(value, juce::dontSendNotification);
+    styleKnobTextBox(*s);
     s->setTextBoxStyle(juce::Slider::TextBoxBelow, true, 66, 16);
     s->setDoubleClickReturnValue(true, value);
     s->setWantsKeyboardFocus(false);

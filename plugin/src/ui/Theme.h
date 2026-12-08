@@ -72,6 +72,76 @@ public:
     {
         return juce::Font(font(std::min(13.0f, static_cast<float>(box.getHeight()) * 0.6f)));
     }
+
+    /** Knob: dark body with a pointer line, and a ring around it that fills
+        with the value (from the left end, or from the centre when the range
+        crosses zero). */
+    void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height, float pos, float startAngle,
+                          float endAngle, juce::Slider& slider) override
+    {
+        const auto area = juce::Rectangle<int>(x, y, width, height).toFloat().reduced(2.0f);
+        const float size = std::min(area.getWidth(), area.getHeight());
+        const auto centre = area.getCentre();
+        const float ringWidth = std::max(2.5f, size * 0.07f);
+        const float ringRadius = size * 0.5f - ringWidth * 0.5f;
+        const float bodyRadius = ringRadius - ringWidth * 0.5f - std::max(2.0f, size * 0.06f);
+        const bool enabled = slider.isEnabled();
+        const auto fill = (enabled ? accent : dim).withAlpha(enabled ? 1.0f : 0.5f);
+
+        const auto arc = [&](float from, float to, juce::Colour c) {
+            juce::Path p;
+            p.addCentredArc(centre.x, centre.y, ringRadius, ringRadius, 0.0f, from, to, true);
+            g.setColour(c);
+            g.strokePath(p, juce::PathStrokeType(ringWidth, juce::PathStrokeType::curved,
+                                                 juce::PathStrokeType::rounded));
+        };
+
+        // ring: track, then the filled part
+        arc(startAngle, endAngle, juce::Colour(0xff15191c));
+        const float valueAngle = startAngle + pos * (endAngle - startAngle);
+        const double lo = slider.getMinimum(), hi = slider.getMaximum();
+        const float fromAngle = (lo < 0.0 && hi > 0.0)
+                                  ? startAngle + static_cast<float>(-lo / (hi - lo)) * (endAngle - startAngle)
+                                  : startAngle;
+        if (std::abs(valueAngle - fromAngle) > 0.001f)
+            arc(std::min(fromAngle, valueAngle), std::max(fromAngle, valueAngle), fill);
+
+        // small marks at both ends of the range
+        for (const float a : { startAngle, endAngle })
+        {
+            const auto p = centre.getPointOnCircumference(ringRadius + ringWidth * 0.5f + 3.0f, a);
+            g.setColour(border.brighter(0.2f));
+            g.fillEllipse(juce::Rectangle<float>(2.4f, 2.4f).withCentre(p));
+        }
+
+        // body
+        const auto body = juce::Rectangle<float>(bodyRadius * 2.0f, bodyRadius * 2.0f).withCentre(centre);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff3a4249), centre.x, body.getY(),
+                                               juce::Colour(0xff1c2024), centre.x, body.getBottom(), false));
+        g.fillEllipse(body);
+        g.setColour(juce::Colour(0xff0e1113));
+        g.drawEllipse(body, 1.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.06f));
+        g.drawEllipse(body.reduced(1.0f), 1.0f);
+
+        // pointer line
+        juce::Path pointer;
+        pointer.startNewSubPath(centre.getPointOnCircumference(bodyRadius * 0.25f, valueAngle));
+        pointer.lineTo(centre.getPointOnCircumference(bodyRadius * 0.86f, valueAngle));
+        g.setColour(enabled ? fill.brighter(0.35f) : dim);
+        g.strokePath(pointer, juce::PathStrokeType(std::max(2.0f, size * 0.05f), juce::PathStrokeType::curved,
+                                                   juce::PathStrokeType::rounded));
+    }
+
+    juce::Label* createSliderTextBox(juce::Slider& slider) override
+    {
+        auto* l = LookAndFeel_V4::createSliderTextBox(slider);
+        l->setColour(juce::Label::outlineColourId, juce::Colours::transparentBlack);
+        l->setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+        l->setColour(juce::Label::textColourId, text);
+        l->setFont(font(11.0f));
+        return l;
+    }
 };
 
 } // namespace theme

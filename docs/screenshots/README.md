@@ -24,4 +24,4 @@ Les dialogues sont capturés **avec l'aperçu en direct** : les notes de la gril
 | [09-typing-piano-azerty.png](09-typing-piano-azerty.png) | Clavier de saisie actif en AZERTY : la lettre de chaque touche du Mac est affichée sur le clavier de gauche (W S X D C… pour do4, A é Z… pour do5). Quand deux touches jouent la même note, les deux sont affichées (« A; »). |
 | [10-scale-mpe-finepitch.png](10-scale-mpe-finepitch.png) | Gamme de do majeur avec ombrage (lignes hors gamme plus sombres), sortie MPE, Event lane en Fine pitch. |
 
-Interface 100 % originale (palette, icônes vectorielles, mise en page) : aucun élément graphique de FL Studio n'est repris.
+Interface 100 % originale (palette, icônes vectorielles, molettes à anneau de valeur, mise en page) : aucun élément graphique de FL Studio n'est repris.
