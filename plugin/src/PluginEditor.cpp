@@ -1120,14 +1120,21 @@ void ClavionEditor::showColorMenu(juce::Component* target)
 void ClavionEditor::showOutputMenu(juce::Component* target)
 {
     const auto& d = proc.doc();
-    juce::PopupMenu m, channels, bend;
+    juce::PopupMenu m, channels, mono, bend;
     for (int ch = 1; ch <= 16; ++ch)
-        channels.addItem(ch, "Channel " + juce::String(ch), true, d.outputMode == clv::OutputMode::Plain && d.midiChannel == ch - 1);
-    m.addSubMenu("Plain MIDI", channels);
+    {
+        channels.addItem(ch, "Channel " + juce::String(ch), true,
+                         d.outputMode == clv::OutputMode::Plain && d.midiChannel == ch - 1);
+        mono.addItem(300 + ch, "Channel " + juce::String(ch), true,
+                     d.outputMode == clv::OutputMode::MonoBend && d.midiChannel == ch - 1);
+    }
+    m.addSubMenu("Plain MIDI (no glides)", channels);
+    m.addSubMenu("Mono bend (slides and porta as pitch bend, any instrument)", mono);
     m.addItem(100, "MPE (per-note pan, fine pitch, Mod X/Y, slides)", true, d.outputMode == clv::OutputMode::Mpe);
-    for (int r : { 2, 12, 24, 48, 96 })
+    m.addSeparator();
+    for (int r : { 2, 5, 7, 12, 24, 36, 48, 96 })
         bend.addItem(200 + r, juce::String(r) + " semitones", true, d.mpeBendRange == r);
-    m.addSubMenu("MPE pitch bend range", bend);
+    m.addSubMenu("Pitch bend range (set the same in the instrument)", bend, d.outputMode != clv::OutputMode::Plain);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target), [this](int r) {
         if (r <= 0)
             return;
@@ -1137,9 +1144,14 @@ void ClavionEditor::showOutputMenu(juce::Component* target)
                 s.outputMode = clv::OutputMode::Plain;
                 s.midiChannel = static_cast<std::uint8_t>(r - 1);
             }
+            else if (r > 300 && r <= 316)
+            {
+                s.outputMode = clv::OutputMode::MonoBend;
+                s.midiChannel = static_cast<std::uint8_t>(r - 301);
+            }
             else if (r == 100)
                 s.outputMode = clv::OutputMode::Mpe;
-            else if (r > 200)
+            else if (r > 200 && r < 300)
                 s.mpeBendRange = static_cast<std::uint8_t>(r - 200);
         });
     });

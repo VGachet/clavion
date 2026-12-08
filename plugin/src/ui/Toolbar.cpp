@@ -188,7 +188,10 @@ void Toolbar::refresh()
     piano_.setToggleState(ed_.typingPiano, juce::dontSendNotification);
     piano_.setButtonText(ed_.typingPiano ? "Piano C" + juce::String(4 + ed_.pianoOctave) : "Typing piano");
     output_.setButtonText(doc.outputMode == clv::OutputMode::Mpe ? juce::String("Out: MPE")
-                                                                 : "Out: ch " + juce::String(doc.midiChannel + 1));
+                          : (doc.outputMode == clv::OutputMode::MonoBend ? "Mono " : "Out: ch ")
+                                + juce::String(doc.midiChannel + 1));
+    output_.setTooltip(doc.outputMode == clv::OutputMode::Plain ? "MIDI output: plain, slides are silent"
+                       : "MIDI output, pitch bend range " + juce::String(doc.mpeBendRange) + " semitones");
     const auto chosen = doc.keyboardLayout;
     const auto lay = ed_.layout();
     const char* shortName = lay == clv::KeyboardLayout::Qwertz ? "QWERTZ"

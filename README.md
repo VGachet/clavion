@@ -38,7 +38,10 @@ Core-only build (no JUCE download, fast): `-DCLAVION_BUILD_PLUGIN=OFF`.
 
 Put Clavion on a MIDI track. On the track with your instrument, set "MIDI From" to the Clavion track (output "Clavion") and Monitor to "In". Details: [docs/user/live-routing.md](docs/user/live-routing.md).
 
-Output modes: plain MIDI on one channel, or MPE (per-note pan, fine pitch, Mod X/Y and slides, for MPE synths such as Wavetable).
+Output modes:
+- **Plain MIDI** on one channel. Slides are silent.
+- **Mono bend**: slides and porta become channel pitch bend. Works with any instrument that follows pitch bend, such as Simpler with a one-shot or a synth without MPE. Set the same pitch bend range in Clavion and in the instrument. One gliding line at a time.
+- **MPE**: per-note pan, fine pitch, Mod X/Y and slides, for MPE synths such as Wavetable.
 
 Shortcuts follow FL Studio. On AZERTY, letter shortcuts follow the printed letter and the digit-row zooms and the typing piano follow the key position. Full table: [docs/tests/TESTS_MANUELS.md, appendix A](docs/tests/TESTS_MANUELS.md#annexe-a--raccourcis-de-clavion).
 

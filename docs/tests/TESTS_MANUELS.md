@@ -16,6 +16,7 @@ Durée estimée : sections 0 à 5 environ 1 h 30 ; section 7 (comparaison avec F
   - piste MIDI **A** : Clavion (VST3) ;
   - piste MIDI **B** : un synthé, par exemple Drift. « MIDI From » = A, « Clavion » ; Monitor = In ;
   - piste MIDI **C** : Wavetable en mode MPE (pour la section 8). « MIDI From » = A ; Monitor = In.
+  - piste MIDI **D** : Simpler avec un one-shot (pour la section 8 bis). « MIDI From » = A ; Monitor = In.
 - [ ] **P-4** Garde FL Studio ouvert à côté pour la section 7, avec les scripts `Clavion Fixture Input` et `Clavion Dump Notes` (Tools > Scripting > Clavion).
 
 ## 1. Chargement, état, routage
@@ -151,6 +152,22 @@ Pour chaque outil, le dialogue s'ouvre en haut à droite de la grille. Tout rég
 - [ ] **T-8.4** Slide (outil S, puis dessiner une note de même couleur qui chevauche) : la note en cours glisse vers la hauteur de la slide note. Porta (O) : glissement court depuis la note précédente.
 - [ ] **T-8.5** Repasser en « Plain MIDI » canal 3 : la piste B ne reçoit plus que le canal 3 ; pas de note bloquée au changement.
 - [ ] **T-8.6** Plus de 15 notes simultanées en MPE : les plus anciennes sont volées proprement, sans note bloquée.
+
+## 8 bis. Sortie Mono bend (glide sur n'importe quel instrument)
+
+Piste D : Simpler avec un one-shot (808 ou basse), « MIDI From » = la piste de Clavion, « Monitor » = In. Dans Simpler, régler la plage de pitch bend à 12 demi-tons. Le nom et l'emplacement exacts de ce réglage sont à vérifier dans ta version de Live ; si Simpler n'a pas 12, prendre la valeur qu'il propose et la même dans Clavion.
+
+- [ ] **T-8b.1** Bouton « Out » > Mono bend > canal 1, puis « Pitch bend range » > 12. Le bouton affiche « Mono 1 ».
+- [ ] **T-8b.2** Note longue en do3 + slide note (S) de même couleur en sol3 qui démarre au milieu : le one-shot glisse d'une quinte pendant la longueur de la slide note, puis reste en sol.
+- [ ] **T-8b.3** Deux slides enchaînées (sol3 puis mi3) : la seconde part de sol, pas de do.
+- [ ] **T-8b.4** Slide de couleur différente de la note : aucun effet.
+- [ ] **T-8b.5** Porta (O) sur une note qui suit une autre note : glissement court depuis la note précédente, sur Simpler.
+- [ ] **T-8b.6** Note suivante après une slide : elle sonne juste, sans bend résiduel.
+- [ ] **T-8b.7** Stop pendant un glissement, puis clic sur le clavier de gauche ou jeu au clavier MIDI : la note sonne juste.
+- [ ] **T-8b.8** Mettre une plage différente dans Clavion (24) et dans Simpler (12) : le glide va trop loin. C'est normal : vérifier que le texte du menu dit bien de régler la même valeur.
+- [ ] **T-8b.9** Repasser en Plain MIDI : plus de pitch bend, et la note suivante sonne juste.
+- [ ] **T-8b.10** Même test avec un synthé tiers sans MPE (Serum 1, Massive, etc.), en réglant sa plage de bend comme Clavion.
+- [ ] **T-8b.11** Accord + slide en Mono bend : tout l'accord glisse ensemble. C'est la limite connue du mode : un seul bend par canal.
 
 ## 9. Fichiers MIDI
 

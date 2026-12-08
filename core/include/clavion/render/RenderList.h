@@ -45,13 +45,15 @@ enum class OutputMode : std::uint8_t
 {
     Plain = 0, // one MIDI channel; pan / fine pitch / mods not sent per note
     Mpe   = 1, // MPE lower zone: master ch 1, members ch 2..16
+    MonoBend = 2, // one channel; slides, porta and fine pitch as channel pitch bend
+                  // (any instrument that follows pitch bend; one gliding note at a time)
 };
 
 struct RenderOptions
 {
     OutputMode   mode        = OutputMode::Plain;
-    std::uint8_t midiChannel = 0;  // Plain mode, 0..15
-    int          mpeBendRange = 48; // semitones (MPE default)
+    std::uint8_t midiChannel = 0;  // Plain and MonoBend, 0..15
+    int          mpeBendRange = 48; // semitones: MPE members, or the channel in MonoBend
     std::uint8_t ccModX      = 74; // MPE "timbre" / brightness
     std::uint8_t ccModY      = 71; // Plain mode only (MPE uses channel pressure)
     std::uint8_t ccPan       = 10;
@@ -62,8 +64,9 @@ struct RenderOptions
     - muted notes, keys above 127 and notes after the loop end are skipped;
     - notes are cut at the loop end;
     - repeats are expanded into retriggered notes;
-    - slide notes do not sound: in MPE they bend the notes they overlap;
-      porta notes glide from the previous note (MPE only). */
+    - slide notes do not sound: in MPE and MonoBend they bend the notes of
+      their colour that they overlap; porta notes glide from the previous
+      note. Plain mode has no bends. */
 RenderList buildRenderList(const Pattern& pattern, const RenderOptions& options = {});
 
 std::uint8_t velocityToMidi(float velocity) noexcept;

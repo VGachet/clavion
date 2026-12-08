@@ -135,3 +135,17 @@ TEST_CASE("Corrupt, truncated or future states are rejected", "[state]")
         CHECK_FALSE(decodeState(nullptr, 0).has_value());
     }
 }
+
+TEST_CASE("Mono bend output mode round-trips", "[state]")
+{
+    auto in = sampleState();
+    in.outputMode = OutputMode::MonoBend;
+    in.midiChannel = 9;
+    in.mpeBendRange = 12;
+    const auto bytes = encodeState(in);
+    const auto out = decodeState(bytes.data(), bytes.size());
+    REQUIRE(out.has_value());
+    CHECK(out->outputMode == OutputMode::MonoBend);
+    CHECK(out->midiChannel == 9);
+    CHECK(out->mpeBendRange == 12);
+}

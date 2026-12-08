@@ -117,6 +117,13 @@ void ClavionProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
     });
     render_.endRead();
 
+    // MonoBend: a stop can leave the channel bent mid-glide; recentre it so
+    // MIDI thru and the next notes are in tune.
+    if (wasPlayingAudio_ && ! t.playing)
+        if (const int ch = monoBendChannelAudio_.load(std::memory_order_relaxed); ch >= 0)
+            out.addEvent(juce::MidiMessage::pitchWheel(ch + 1, 8192), 0);
+    wasPlayingAudio_ = t.playing;
+
     midi.swapWith(out);
 
     stats.playing.store(t.playing, std::memory_order_relaxed);
@@ -283,18 +290,25 @@ bool ClavionProcessor::redo()
 void ClavionProcessor::changeSettings(const std::function<void(clv::PluginState&)>& fn)
 {
     bool mpeNow = false;
+    int recentre = -1;
     {
         std::lock_guard<std::mutex> lock(stateMutex_);
         const auto before = state_.outputMode;
         const auto bendBefore = state_.mpeBendRange;
+        const auto channelBefore = state_.midiChannel;
         fn(state_);
         state_.midiChannel = static_cast<std::uint8_t>(state_.midiChannel & 15);
         mpeNow = state_.outputMode == clv::OutputMode::Mpe
               && (before != clv::OutputMode::Mpe || bendBefore != state_.mpeBendRange);
+        if (before == clv::OutputMode::MonoBend
+            && (state_.outputMode != clv::OutputMode::MonoBend || channelBefore != state_.midiChannel))
+            recentre = channelBefore;
         publishLocked();
     }
     if (mpeNow)
         sendMpeSetup_.store(true);
+    if (recentre >= 0) // leave the old channel in tune
+        push({ static_cast<std::uint8_t>(0xE0 | recentre), 0, 64 });
     notify();
 }
 
@@ -321,6 +335,8 @@ void ClavionProcessor::publishLocked()
     auto list = std::make_unique<clv::RenderList>(clv::buildRenderList(state_.pattern, o));
     list->generation = ++generation_;
     mpeBendRangeAudio_.store(state_.mpeBendRange, std::memory_order_relaxed);
+    monoBendChannelAudio_.store(state_.outputMode == clv::OutputMode::MonoBend ? state_.midiChannel : -1,
+                                std::memory_order_relaxed);
     render_.publish(std::move(list));
 }
 
@@ -347,6 +363,8 @@ void ClavionProcessor::auditionNoteOn(int key, float velocity)
     const auto ch = auditionChannel();
     if (auditionDown_[static_cast<std::size_t>(key)] != 0)
         auditionNoteOff(key);
+    if (state_.outputMode != clv::OutputMode::Plain) // pattern glides may have left the channel bent
+        push({ static_cast<std::uint8_t>(0xE0 | ch), 0, 64 });
     push({ static_cast<std::uint8_t>(0x90 | ch), static_cast<std::uint8_t>(key), clv::velocityToMidi(velocity) });
     auditionDown_[static_cast<std::size_t>(key)] = static_cast<std::uint8_t>(ch + 1);
 }

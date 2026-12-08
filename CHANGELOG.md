@@ -11,11 +11,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 - Edit, Select, Group, View, Snap and Zoom menus; undo/redo history (diff-based); clipboard shared between instances; markers; pattern length.
 - Snap modes (Main, Line, Cell, steps, beats, bar, events, markers) and scales (16 types, shading, snap, detection).
 - Keyboard: QWERTY / AZERTY (Mac and Windows) / QWERTZ with auto-detection, shortcuts by character or physical position, left/right Shift, typing keyboard to piano, host-reserved keys left to Live.
+- Mono bend output: slides, porta and fine pitch sent as channel pitch bend on one channel, for any instrument that follows pitch bend (Simpler with one-shots, synths without MPE). Chained slides continue from the pitch reached. Recentres the channel on stop and on mode change.
 - MPE output (per-note pitch bend, CC74, CC10, pressure, slides, portamento) with MPE configuration messages; MIDI thru; audition of notes.
 - Standard MIDI file import/export and drag of the pattern to Live or the desktop.
 - State format v2 (output mode, scale, snap, layout, markers) with v1 migration.
 - Screenshot mode of the Standalone build (`CLAVION_SCREENSHOT_DIR`), screenshots in docs/screenshots, manual test plan in docs/tests.
-- 62 unit tests (about 2,000 assertions), also clean under ASan/UBSan.
+- 69 unit tests (about 2,000 assertions), also clean under ASan/UBSan.
 - M0 foundations: CMake project (JUCE 8.0.15, Catch2), VST3 / AU / Standalone targets.
 - Core engine: note model with FL-compatible properties, sorted pattern, plain-MIDI render list, host-synced loop scheduler (real-time safe), RCU publication, versioned binary state.
 - M0 editor: transport status, test pattern, MIDI output channel, keyboard audit log.

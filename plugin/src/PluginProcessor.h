@@ -129,6 +129,8 @@ private:
 
     std::atomic<bool> sendMpeSetup_ { false };
     std::atomic<int> mpeBendRangeAudio_ { 48 };
+    std::atomic<int> monoBendChannelAudio_ { -1 }; // MonoBend output channel, -1 otherwise
+    bool wasPlayingAudio_ = false;                 // audio thread only
     juce::MidiBuffer scratch_; // audio thread, pre-sized in prepareToPlay
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ClavionProcessor)

@@ -295,6 +295,10 @@ Booléens : slide, porta, muted, selected.
 
 - [~] SLD-1 Une slide note s'affiche avec un triangle au début. Les notes au-dessus ou en dessous glissent vers sa hauteur. La durée du glissement est la longueur de la slide note.
 - [~] SLD-2 Porta : glissement court depuis la fin de la note précédente.
+- [~] SLD-4 (Clavion, pas dans FL) Rendu des glides dans Live, qui ne peut passer que par le MIDI. Trois modes de sortie :
+  - Plain : slides muettes ;
+  - MPE : pitch bend par note ;
+  - Mono bend : pitch bend du canal, pour tout instrument qui suit le pitch bend (Simpler, one-shots, synthés sans MPE). La dernière note jouée possède le bend, chaque note-on le remet à sa hauteur, et des slides enchaînées repartent de la hauteur atteinte.
 - [ ] SLD-3 `[?]` La fin de la section du manuel sur le slide et le porta n'a pas été lue mot à mot : vérifier dans FL.
 - [ ] GH-1 Ghosts dans le pattern : pleins, éditables par double clic droit. Ghosts hors pattern : vides, en lecture seule.
 - [ ] GH-2 Affichage ou masquage des ghosts par piste et par pattern clip (équivalent plugin : par instance ou channel).

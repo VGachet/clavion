@@ -218,7 +218,7 @@ std::optional<PluginState> decodeState(const std::uint8_t* data, std::size_t siz
         || ! r.get(markerCount) || markerCount > 65536)
         return std::nullopt;
 
-    state.outputMode = mode == 1 ? OutputMode::Mpe : OutputMode::Plain;
+    state.outputMode = mode == 1 ? OutputMode::Mpe : (mode == 2 ? OutputMode::MonoBend : OutputMode::Plain);
     state.mpeBendRange = static_cast<std::uint8_t>(std::clamp<int>(state.mpeBendRange, 1, 96));
     state.scale.root = static_cast<std::uint8_t>(state.scale.root % 12);
     state.scale.type = static_cast<std::uint8_t>(std::min<int>(state.scale.type, static_cast<int>(scaleTypes().size()) - 1));

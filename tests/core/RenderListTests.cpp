@@ -230,3 +230,140 @@ TEST_CASE("MPE uses at most 15 member channels and steals when full", "[render][
         CHECK(e.channel() <= 15);
     }
 }
+
+namespace {
+
+int bendOf(const RenderEvent& e)
+{
+    return e.data1 | (e.data2 << 7);
+}
+
+RenderOptions monoBend(int range = 12)
+{
+    RenderOptions o;
+    o.mode = OutputMode::MonoBend;
+    o.midiChannel = 3;
+    o.mpeBendRange = range;
+    return o;
+}
+
+} // namespace
+
+TEST_CASE("Mono bend: a slide bends the channel, everything on one channel", "[render][monobend]")
+{
+    Pattern p;
+    Note a; a.start = 0; a.length = kPPQ * 2; a.key = 60;
+    Note s; s.start = kPPQ; s.length = kPPQ / 2; s.key = 67; s.slide = true;
+    p.add(a);
+    p.add(s);
+
+    const auto list = buildRenderList(p, monoBend());
+    for (const auto& e : list.events)
+        CHECK(e.channel() == 3);
+    CHECK(ofStatus(list, 0x90).size() == 1); // the slide note is silent
+
+    const auto bends = ofStatus(list, 0xE0);
+    REQUIRE(bends.size() > 2);
+    CHECK(bends.front().tick == 0);
+    CHECK(bendOf(bends.front()) == 8192); // note-on starts in tune
+    CHECK(bends.back().tick == kPPQ + kPPQ / 2);
+    CHECK(bendOf(bends.back()) == pitchBendValue(7.0, 12));
+    for (const auto& e : bends)
+        if (e.tick > 0)
+            CHECK(e.tick > kPPQ); // nothing moves before the slide starts
+}
+
+TEST_CASE("Mono bend: the next note resets the bend and cuts the glide", "[render][monobend]")
+{
+    Pattern p;
+    Note a; a.start = 0; a.length = kPPQ * 2; a.key = 60;
+    Note s; s.start = kPPQ; s.length = kPPQ * 2; s.key = 72; s.slide = true; // longer than a
+    Note b; b.start = kPPQ * 2; b.length = kPPQ; b.key = 55;
+    p.add(a);
+    p.add(s);
+    p.add(b);
+
+    const auto list = buildRenderList(p, monoBend());
+    const auto bends = ofStatus(list, 0xE0);
+    REQUIRE(! bends.empty());
+    CHECK(bends.back().tick == kPPQ * 2);
+    CHECK(bendOf(bends.back()) == 8192);
+
+    // the reset comes before b's note-on
+    bool seenReset = false;
+    for (const auto& e : list.events)
+    {
+        if (e.tick == kPPQ * 2 && (e.status & 0xf0) == 0xE0 && bendOf(e) == 8192)
+            seenReset = true;
+        if (e.tick == kPPQ * 2 && (e.status & 0xf0) == 0x90)
+            CHECK(seenReset);
+    }
+}
+
+TEST_CASE("Mono bend: chained slides continue from the pitch reached", "[render][monobend]")
+{
+    Pattern p;
+    Note a; a.start = 0; a.length = kPPQ * 4; a.key = 60;
+    Note s1; s1.start = kPPQ; s1.length = kPPQ; s1.key = 67; s1.slide = true;
+    Note s2; s2.start = kPPQ * 2; s2.length = kPPQ; s2.key = 64; s2.slide = true;
+    p.add(a);
+    p.add(s1);
+    p.add(s2);
+
+    const auto list = buildRenderList(p, monoBend());
+    const auto bends = ofStatus(list, 0xE0);
+    int at2 = -1, at3 = -1, afterS2Start = -1;
+    for (const auto& e : bends)
+    {
+        if (e.tick == kPPQ * 2) at2 = bendOf(e);
+        if (e.tick == kPPQ * 3) at3 = bendOf(e);
+        if (afterS2Start < 0 && e.tick > kPPQ * 2) afterS2Start = bendOf(e);
+    }
+    CHECK(at2 == pitchBendValue(7.0, 12));
+    CHECK(at3 == pitchBendValue(4.0, 12));
+    // the second ramp starts near +7, not from zero
+    CHECK(afterS2Start > pitchBendValue(6.0, 12));
+    CHECK(bends.back().tick == kPPQ * 3);
+}
+
+TEST_CASE("Mono bend: slides only act on notes of their colour", "[render][monobend]")
+{
+    Pattern p;
+    Note a; a.start = 0; a.length = kPPQ * 2; a.key = 60; a.color = 2;
+    Note s; s.start = kPPQ; s.length = kPPQ / 2; s.key = 67; s.slide = true; s.color = 5;
+    p.add(a);
+    p.add(s);
+
+    const auto bends = ofStatus(buildRenderList(p, monoBend()), 0xE0);
+    REQUIRE(bends.size() == 1); // only the note-on reset
+    CHECK(bendOf(bends.front()) == 8192);
+}
+
+TEST_CASE("Mono bend: porta and fine pitch", "[render][monobend]")
+{
+    Pattern p;
+    Note a; a.start = 0; a.length = kPPQ; a.key = 60;
+    Note b; b.start = kPPQ; b.length = kPPQ; b.key = 65; b.porta = true; b.fineTune = 5; // +0.5 semitone
+    p.add(a);
+    p.add(b);
+
+    const auto bends = ofStatus(buildRenderList(p, monoBend()), 0xE0);
+    std::vector<RenderEvent> atB;
+    for (const auto& e : bends)
+        if (e.tick >= kPPQ)
+            atB.push_back(e);
+    REQUIRE(atB.size() >= 2);
+    CHECK(bendOf(atB.front()) == pitchBendValue(-5.0, 12));
+    CHECK(bendOf(atB.back()) == pitchBendValue(0.5, 12));
+}
+
+TEST_CASE("Plain mode sends no pitch bend, even with slides", "[render]")
+{
+    Pattern p;
+    Note a; a.start = 0; a.length = kPPQ * 2; a.key = 60;
+    Note s; s.start = kPPQ; s.length = kPPQ / 2; s.key = 67; s.slide = true;
+    p.add(a);
+    p.add(s);
+    for (const auto& e : buildRenderList(p).events)
+        CHECK((e.status & 0xf0) != 0xE0);
+}
