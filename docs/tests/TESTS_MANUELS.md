@@ -13,7 +13,7 @@ Durée estimée : sections 0 à 5 environ 1 h 30 ; section 7 (comparaison avec F
 - [ ] **P-1** Compiler : `cmake -S . -B build/dev -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build/dev`. Le VST3 et l'AU sont copiés dans `~/Library/Audio/Plug-Ins/`.
 - [ ] **P-2** Dans Live : Préférences > Plug-ins > activer « Use VST3 Plug-in System Folders » et « Use Audio Units v2 », puis « Rescan ». Clavion apparaît sous Plug-ins > Temper Lab (VST3 et AU).
 - [ ] **P-3** Montage de test (voir [docs/user/live-routing.md](../user/live-routing.md)) :
-  - piste MIDI **A** : Clavion (VST3) ;
+  - piste MIDI **A** : Clavion **VST3** (Plug-ins > VST3 ; la version AU ne sort pas de MIDI dans Live) ;
   - piste MIDI **B** : un synthé, par exemple Drift. « MIDI From » = A, « Clavion » ; Monitor = In ;
   - piste MIDI **C** : Wavetable en mode MPE (pour la section 8). « MIDI From » = A ; Monitor = In.
   - piste MIDI **D** : Simpler avec un one-shot (pour la section 8 bis). « MIDI From » = A ; Monitor = In.
@@ -21,7 +21,7 @@ Durée estimée : sections 0 à 5 environ 1 h 30 ; section 7 (comparaison avec F
 
 ## 1. Chargement, état, routage
 
-- [ ] **T-1.1** Charger Clavion en VST3 puis en AU : l'interface s'ouvre (1280×780), redimensionnable, sans erreur.
+- [ ] **T-1.1** Charger Clavion en VST3 puis en AU : l'interface s'ouvre (1280×780), redimensionnable, sans erreur. En AU dans Live, un avertissement rouge en haut de la grille demande la version VST3, et « MIDI From » ne propose pas « Clavion » : c'est une limite de Live, le routage se teste uniquement en VST3.
 - [ ] **T-1.2** Menu Clavion > File > Load demo pattern : 4 mesures (accords en turquoise, mélodie en rose). Lancer la lecture de Live : la piste B joue en boucle sur 4 mesures, calée sur le tempo.
 - [ ] **T-1.3** Sauver le set, fermer Live, rouvrir : notes, couleurs, propriétés, longueur du pattern, snap, gamme, mode de sortie, disposition clavier et marqueurs sont identiques.
 - [ ] **T-1.4** Undo de Live (Cmd+Z avec le focus hors du plugin) : ne casse pas l'état de Clavion.

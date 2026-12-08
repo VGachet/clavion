@@ -13,14 +13,15 @@ Live n'accepte pas les plugins d'effet MIDI tiers : un VST3 ou un AU ne peut êt
 
 ## Routage pas à pas
 
-1. **Piste Clavion** : créer une piste MIDI vide (Cmd+Maj+T) et y glisser Clavion. Le déposer sur une piste vide ou dans l'espace vide sous les pistes, jamais sur une piste qui contient déjà un instrument. Cette piste ne produit aucun son.
-2. **Piste son** : sur une autre piste MIDI, charger l'instrument à jouer (Drum Rack, Simpler, Drift, Wavetable, synthé tiers…).
-3. **Afficher la section In/Out** si les menus de routage sont masqués : menu View > In/Out, ou **Cmd+Option+I**. En vue Session, les menus apparaissent sous les slots de clips de chaque piste ; le petit bouton **I/O** en bas à droite du mixeur les affiche aussi. En vue Arrangement, ils apparaissent à droite des noms de pistes.
-4. **Sur la piste son** (pas sur la piste Clavion) :
+1. **Prendre la version VST3.** Live ne récupère pas le MIDI qui sort d'un plugin Audio Units, seulement d'un VST2/VST3. Dans le navigateur, prendre Clavion dans **Plug-ins > VST3**, pas dans Audio Units. Avec la version AU, le second menu de « MIDI From » ne propose que « Pre FX » et « Post FX », les notes n'arrivent jamais sur la piste son, et Clavion affiche un avertissement rouge en haut de la grille.
+2. **Piste Clavion** : créer une piste MIDI vide (Cmd+Maj+T) et y glisser Clavion. Le déposer sur une piste vide ou dans l'espace vide sous les pistes, jamais sur une piste qui contient déjà un instrument. Cette piste ne produit aucun son.
+3. **Piste son** : sur une autre piste MIDI, charger l'instrument à jouer (Drum Rack, Simpler, Drift, Wavetable, synthé tiers…).
+4. **Afficher la section In/Out** si les menus de routage sont masqués : menu View > In/Out, ou **Cmd+Option+I**. En vue Session, les menus apparaissent sous les slots de clips de chaque piste ; le petit bouton **I/O** en bas à droite du mixeur les affiche aussi. En vue Arrangement, ils apparaissent à droite des noms de pistes.
+5. **Sur la piste son** (pas sur la piste Clavion) :
    - **MIDI From**, premier menu : la piste Clavion (par exemple « 1-MIDI ») ;
-   - **MIDI From**, second menu juste en dessous : **Clavion** (pas « Pre FX » ni « Post FX ») ;
+   - **MIDI From**, second menu juste en dessous : **Clavion** (pas « Pre FX » ni « Post FX ») ; si « Clavion » n'apparaît pas, la piste contient la version AU : voir l'étape 1 ;
    - **Monitor** : **In**. Avec « Auto », la piste n'écoute que lorsqu'elle est armée.
-5. Lancer la lecture de Live : Clavion joue son pattern en boucle, calé sur le tempo et les mesures de Live, et la piste son le joue.
+6. Lancer la lecture de Live : Clavion joue son pattern en boucle, calé sur le tempo et les mesures de Live, et la piste son le joue.
 
 Astuces :
 - Sélectionner les deux pistes puis Cmd+G : elles sont groupées et se replient en une seule ligne.

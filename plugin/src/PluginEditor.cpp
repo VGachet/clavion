@@ -296,6 +296,20 @@ void ClavionEditor::paint(juce::Graphics& g)
 
 void ClavionEditor::paintOverChildren(juce::Graphics& g)
 {
+    // Live takes no MIDI from Audio Units plug-ins: only the VST3 can feed
+    // another track. Say so where it cannot be missed.
+    if (proc.wrapperType == juce::AudioProcessor::wrapperType_AudioUnit && juce::PluginHostType().isAbletonLive())
+    {
+        const auto r = grid_->getBounds().removeFromTop(30).reduced(12, 4).toFloat();
+        g.setColour(theme::window.withAlpha(0.92f));
+        g.fillRect(r);
+        g.setColour(theme::selected);
+        g.drawRect(r, 1.0f);
+        g.setFont(theme::ui(11.0f, theme::Weight::SemiBold, 0.03f));
+        g.drawText("Audio Units version: Live does not route MIDI out of AU plug-ins. Load Clavion from Plug-Ins > VST3 instead.",
+                   r.reduced(10.0f, 0.0f), juce::Justification::centredLeft, true);
+    }
+
     if (proc.doc().pattern.empty() && panel_ == nullptr)
     {
         auto r = grid_->getBounds().withSizeKeepingCentre(420, 60);

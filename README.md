@@ -51,19 +51,24 @@ replaces that instrument. The notes reach your sound through a second track that
 
 ### Routing, step by step
 
-1. **Clavion track.** Create an empty MIDI track (Cmd+Shift+T, Ctrl+Shift+T on Windows) and drag Clavion onto it.
+1. **Use the VST3 version.** Live does not route MIDI out of Audio Units plug-ins, only out of VST2/VST3 ones. In the
+   browser, take Clavion from **Plug-Ins > VST3**, not from Audio Units. With the AU version, the "MIDI From" second
+   menu only shows "Pre FX" and "Post FX", the notes never reach the sound track, and Clavion shows a red warning at the
+   top of the grid.
+2. **Clavion track.** Create an empty MIDI track (Cmd+Shift+T, Ctrl+Shift+T on Windows) and drag Clavion onto it.
    Drop it on an empty track or on the empty space below the tracks, never on a track that already holds an
    instrument. This track makes no sound.
-2. **Sound track.** On another MIDI track, load the instrument you want to play (Drum Rack, Simpler, Drift,
+3. **Sound track.** On another MIDI track, load the instrument you want to play (Drum Rack, Simpler, Drift,
    Wavetable, a third-party synth...).
-3. **Show the I/O section** if the routing menus are hidden: View > In/Out, or Cmd+Option+I (Ctrl+Alt+I on Windows).
+4. **Show the I/O section** if the routing menus are hidden: View > In/Out, or Cmd+Option+I (Ctrl+Alt+I on Windows).
    In Session view the menus appear under the clip slots of each track; in Arrangement view they appear to the right
    of the track names. In Session view the small **I/O** button at the bottom right of the mixer also toggles them.
-4. **On the sound track** (not the Clavion track):
+5. **On the sound track** (not the Clavion track):
    - **MIDI From**, first menu: the Clavion track (for example "1-MIDI");
-   - **MIDI From**, second menu, just below: **Clavion** (not "Pre FX" or "Post FX");
+   - **MIDI From**, second menu, just below: **Clavion** (not "Pre FX" or "Post FX"; if "Clavion" is missing, the
+     Clavion track holds the AU version: see step 1);
    - **Monitor**: **In**. With "Auto" the track only listens while it is armed.
-5. Start Live's transport. Clavion plays its pattern in a loop, locked to Live's tempo and bar position, and the
+6. Start Live's transport. Clavion plays its pattern in a loop, locked to Live's tempo and bar position, and the
    sound track plays it.
 
 Tips:
