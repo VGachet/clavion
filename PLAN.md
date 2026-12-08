@@ -384,11 +384,25 @@ Durées indicatives, pour une personne seule aidée de Claude. Le total est de *
 - [x] Scripts FL `Clavion Fixture Input` et `Clavion Dump Notes`, installés dans FL (Tools > Scripting > Clavion). Testés sur une API simulée.
 - [x] Lu `Piano roll script reference.txt` : velocity par défaut 0.8 confirmée ; `getDefaultNoteProperties()` donnera la release par défaut.
 
+### M1 à M6 : code écrit le 2026-12-08 (à valider dans Live)
+- [x] Cœur : historique par diff (undo/redo), sélection, snap (tous les modes), gammes (16 types, détection), opérations d'édition (Edit, Select, Group, Slice, espaces), Glue, Quick chop, Quick quantize.
+- [x] Outils de traitement : Quantize (grilles, grooves, Start, Sensitivity, Duration, 4 modes, niveaux), Chop (motifs, Time, Absolute, Group, niveaux), Arpeggiate (motifs, Pattern/Range mode, Range, Sync, Gate, notes tenues), Strum (Start/End, tensions, vélocité, Preserve end, Trigger ahead, Alternate), Flip (horizontal, Preserve start times, vertical). Presets originaux.
+- [x] Clavier : dispositions QWERTY, AZERTY Mac et Windows, QWERTZ ; raccourcis par caractère ou par position ; clavier de saisie vers piano ; touches réservées à Live. Couche native macOS (moniteur NSEvent, Shift gauche/droit, détection TIS) et Windows (scan codes, non testée sur machine).
+- [x] Sortie MPE (bend par note, CC74, CC10, pression, slides, porta) et messages de configuration MPE ; MIDI thru ; audition.
+- [x] Fichiers MIDI (import type 0/1, export type 0) et glisser du pattern vers Live.
+- [x] État v2 avec migration v1.
+- [x] Interface complète : barre d'outils, clavier, règle (marqueurs, longueur, sélection temporelle), grille avec tous les outils et modificateurs, Event lane, dialogues avec aperçu en direct, menus, barre d'état.
+- [x] 62 tests (environ 2 000 assertions), verts sous ASan/UBSan. pluginval niveau 10 (avec l'éditeur) SUCCESS, auval PASS.
+- [x] Captures dans `docs/screenshots/` (générées par la version Standalone).
+- [x] Plan de tests manuels : [docs/tests/TESTS_MANUELS.md](docs/tests/TESTS_MANUELS.md).
+- [ ] Tests manuels dans Live et comparaison avec FL (fixtures), puis ajustement des valeurs `[?]`.
+- [ ] Non fait en v1 à ce stade : ghost notes, outil Interpolate de l'Event lane, mini-aperçu, styles de clavier, clic maintenu (M-15), enregistrement du MIDI entrant, fichiers `.fsc`.
+
 ### M0 : reste à faire (de ton côté, dans Live et FL)
 - [ ] `docs/research/live-routing.md` : routage VST3 et AU dans Live.
 - [ ] `docs/research/live-keys.md` : audit des touches avec le journal du plugin (Mac AZERTY).
 - [ ] `docs/research/fl-azerty.md` : comportement de FL en AZERTY.
 - [ ] `docs/research/fl-measures.md` : plages des dialogues, seuils souris.
 - [ ] Premières fixtures (`docs/research/fl-fixtures.md`).
-- [ ] Renseigner le nom de l'auteur et l'URL du repo (`CLAVION_AUTHOR`, `CLAVION_REPO_URL`, NOTICE, README).
-- [ ] Créer le repo GitHub et pousser (lance la CI Windows).
+- [x] Renseigner l'auteur (Temper Lab) et l'URL du repo.
+- [x] Créer le repo GitHub et pousser (lance la CI Windows).

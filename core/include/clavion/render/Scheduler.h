@@ -175,10 +175,15 @@ private:
 
             for (; it != ev.end() && static_cast<double>(it->tick) < hi && it->tick < loop; ++it)
             {
-                if (it->type == RenderEventType::NoteOff)
-                    sendOff(*it, offsetFor(it->tick), emit);
-                else
-                    sendOn(*it, offsetFor(it->tick), emit);
+                switch (it->type)
+                {
+                    case RenderEventType::NoteOff: sendOff(*it, offsetFor(it->tick), emit); break;
+                    case RenderEventType::NoteOn:  sendOn(*it, offsetFor(it->tick), emit); break;
+                    case RenderEventType::Control:
+                    case RenderEventType::PostControl:
+                        emit(offsetFor(it->tick), it->status, it->data1, it->data2);
+                        break;
+                }
             }
         }
     }
@@ -186,23 +191,23 @@ private:
     template <typename Emit>
     void sendOn(const RenderEvent& e, int offset, Emit&& emit)
     {
-        auto& a = active_[e.channel & 15];
-        if (a.test(e.key)) // retrigger: close the previous one first
-            emit(offset, static_cast<std::uint8_t>(0x80 | e.channel), e.key, std::uint8_t { 0 });
+        auto& a = active_[e.channel()];
+        if (a.test(e.key())) // retrigger: close the previous one first
+            emit(offset, static_cast<std::uint8_t>(0x80 | e.channel()), e.key(), std::uint8_t { 0 });
 
-        emit(offset, static_cast<std::uint8_t>(0x90 | e.channel), e.key, e.value);
-        a.set(e.key);
+        emit(offset, e.status, e.key(), e.value());
+        a.set(e.key());
     }
 
     template <typename Emit>
     void sendOff(const RenderEvent& e, int offset, Emit&& emit)
     {
-        auto& a = active_[e.channel & 15];
-        if (! a.test(e.key))
+        auto& a = active_[e.channel()];
+        if (! a.test(e.key()))
             return;
 
-        emit(offset, static_cast<std::uint8_t>(0x80 | e.channel), e.key, e.value);
-        a.reset(e.key);
+        emit(offset, e.status, e.key(), e.value());
+        a.reset(e.key());
     }
 
     template <typename Emit>
@@ -214,7 +219,7 @@ private:
         std::array<std::bitset<128>, 16> hasOff {};
         for (const auto& e : list.events)
             if (e.type == RenderEventType::NoteOff)
-                hasOff[e.channel & 15].set(e.key);
+                hasOff[e.channel()].set(e.key());
 
         for (std::uint8_t ch = 0; ch < 16; ++ch)
         {

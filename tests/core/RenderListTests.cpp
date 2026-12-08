@@ -3,6 +3,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <vector>
+
 using namespace clv;
 
 TEST_CASE("Velocity and release map to MIDI", "[render]")
@@ -52,12 +55,178 @@ TEST_CASE("At equal ticks, note-offs come before note-ons", "[render]")
     p.add(a);
     p.add(b);
 
-    const auto list = buildRenderList(p, { 3 });
+    RenderOptions o;
+    o.midiChannel = 3;
+    const auto list = buildRenderList(p, o);
     REQUIRE(list.events.size() == 4);
     CHECK(list.events[1].tick == 480);
     CHECK(list.events[1].type == RenderEventType::NoteOff);
     CHECK(list.events[2].tick == 480);
     CHECK(list.events[2].type == RenderEventType::NoteOn);
     for (const auto& e : list.events)
-        CHECK(e.channel == 3);
+        CHECK(e.channel() == 3);
+}
+
+TEST_CASE("Repeats expand into retriggered notes", "[render]")
+{
+    CHECK(repeatLength(0) == 0);
+    CHECK(repeatLength(1) == kPPQ);
+    CHECK(repeatLength(7) == kPPQ / 4);
+    CHECK(repeatLength(14) == kPPQ / 24);
+    CHECK(repeatLength(15) == 0);
+
+    Pattern p;
+    Note n; n.start = 0; n.length = kPPQ; n.repeats = 7; // 1/16 inside a quarter
+    p.add(n);
+    const auto list = buildRenderList(p);
+    int ons = 0;
+    for (const auto& e : list.events)
+        ons += e.type == RenderEventType::NoteOn ? 1 : 0;
+    CHECK(ons == 4);
+}
+
+TEST_CASE("Slide notes do not sound in plain mode", "[render]")
+{
+    Pattern p;
+    Note a; a.start = 0; a.length = kPPQ * 2; a.key = 60;
+    Note s; s.start = kPPQ; s.length = kPPQ / 2; s.key = 67; s.slide = true;
+    p.add(a);
+    p.add(s);
+    const auto list = buildRenderList(p);
+    CHECK(list.events.size() == 2);
+}
+
+TEST_CASE("Pitch-bend values", "[render]")
+{
+    CHECK(pitchBendValue(0.0, 48) == 8192);
+    CHECK(pitchBendValue(48.0, 48) == 16383);
+    CHECK(pitchBendValue(-48.0, 48) == 0);
+    CHECK(pitchBendValue(12.0, 48) == 8192 + 2048);
+    CHECK(pitchBendValue(1000.0, 48) == 16383);
+}
+
+namespace {
+
+std::vector<RenderEvent> ofStatus(const RenderList& l, int high)
+{
+    std::vector<RenderEvent> out;
+    for (const auto& e : l.events)
+        if ((e.status & 0xf0) == high)
+            out.push_back(e);
+    return out;
+}
+
+} // namespace
+
+TEST_CASE("MPE puts overlapping notes on separate member channels with expression", "[render][mpe]")
+{
+    Pattern p;
+    Note a; a.start = 0; a.length = kPPQ; a.key = 60; a.fineTune = 120; a.pan = 0.0f; a.modX = 1.0f; a.modY = 0.5f;
+    Note b; b.start = 0; b.length = kPPQ; b.key = 64; b.fineTune = -120;
+    p.add(a);
+    p.add(b);
+
+    RenderOptions o;
+    o.mode = OutputMode::Mpe;
+    const auto list = buildRenderList(p, o);
+
+    const auto ons = ofStatus(list, 0x90);
+    REQUIRE(ons.size() == 2);
+    CHECK(ons[0].channel() != ons[1].channel());
+    for (const auto& on : ons)
+    {
+        CHECK(on.channel() >= 1);
+        CHECK(on.channel() <= 15);
+    }
+
+    // each note-on is preceded (same tick) by its pitch bend on its own channel
+    const auto bends = ofStatus(list, 0xE0);
+    REQUIRE(bends.size() == 2);
+    for (const auto& on : ons)
+    {
+        const auto it = std::find_if(bends.begin(), bends.end(), [&](const RenderEvent& e) { return e.channel() == on.channel(); });
+        REQUIRE(it != bends.end());
+        const int value = it->data1 | (it->data2 << 7);
+        const double semis = on.key() == 60 ? 12.0 : -12.0;
+        CHECK(value == pitchBendValue(semis, 48));
+    }
+
+    // pressure after note-on, CC74 = modX, CC10 = pan
+    CHECK(ofStatus(list, 0xD0).size() == 2);
+    bool sawModX = false, sawPan = false;
+    for (const auto& e : ofStatus(list, 0xB0))
+    {
+        if (e.data1 == 74 && e.data2 == 127) sawModX = true;
+        if (e.data1 == 10 && e.data2 == 0) sawPan = true;
+    }
+    CHECK(sawModX);
+    CHECK(sawPan);
+
+    // ordering at tick 0: controls, then note-ons, then pressure
+    bool seenOn = false;
+    for (const auto& e : list.events)
+    {
+        if (e.tick != 0) break;
+        if (e.type == RenderEventType::NoteOn) seenOn = true;
+        if (e.type == RenderEventType::Control) CHECK_FALSE(seenOn);
+    }
+}
+
+TEST_CASE("MPE slide note bends the overlapping note towards its pitch", "[render][mpe]")
+{
+    Pattern p;
+    Note a; a.start = 0; a.length = kPPQ * 2; a.key = 60;
+    Note s; s.start = kPPQ; s.length = kPPQ / 2; s.key = 67; s.slide = true;
+    p.add(a);
+    p.add(s);
+
+    RenderOptions o;
+    o.mode = OutputMode::Mpe;
+    const auto list = buildRenderList(p, o);
+
+    CHECK(ofStatus(list, 0x90).size() == 1); // the slide note itself is silent
+    const auto bends = ofStatus(list, 0xE0);
+    REQUIRE(bends.size() > 2);
+    const auto& last = bends.back();
+    CHECK(last.tick == kPPQ + kPPQ / 2);
+    CHECK((last.data1 | (last.data2 << 7)) == pitchBendValue(7.0, 48));
+}
+
+TEST_CASE("MPE porta note starts at the previous pitch and glides", "[render][mpe]")
+{
+    Pattern p;
+    Note a; a.start = 0; a.length = kPPQ; a.key = 60;
+    Note b; b.start = kPPQ; b.length = kPPQ; b.key = 65; b.porta = true;
+    p.add(a);
+    p.add(b);
+
+    RenderOptions o;
+    o.mode = OutputMode::Mpe;
+    const auto list = buildRenderList(p, o);
+
+    std::vector<RenderEvent> bendsAtB;
+    for (const auto& e : ofStatus(list, 0xE0))
+        if (e.tick >= kPPQ)
+            bendsAtB.push_back(e);
+    REQUIRE(bendsAtB.size() >= 2);
+    CHECK((bendsAtB.front().data1 | (bendsAtB.front().data2 << 7)) == pitchBendValue(-5.0, 48));
+    CHECK((bendsAtB.back().data1 | (bendsAtB.back().data2 << 7)) == pitchBendValue(0.0, 48));
+}
+
+TEST_CASE("MPE uses at most 15 member channels and steals when full", "[render][mpe]")
+{
+    Pattern p;
+    for (int k = 0; k < 20; ++k)
+    {
+        Note n; n.start = 0; n.length = kPPQ; n.key = static_cast<std::uint8_t>(40 + k);
+        p.add(n);
+    }
+    RenderOptions o;
+    o.mode = OutputMode::Mpe;
+    const auto list = buildRenderList(p, o);
+    for (const auto& e : list.events)
+    {
+        CHECK(e.channel() >= 1);
+        CHECK(e.channel() <= 15);
+    }
 }

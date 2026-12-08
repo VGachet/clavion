@@ -33,7 +33,24 @@ target_sources(Clavion PRIVATE
     src/PluginProcessor.h
     src/PluginEditor.cpp
     src/PluginEditor.h
+    src/ui/Theme.h
+    src/ui/View.h
+    src/ui/Toolbar.cpp
+    src/ui/Keyboard.cpp
+    src/ui/Ruler.cpp
+    src/ui/NoteGrid.cpp
+    src/ui/EventLane.cpp
+    src/ui/Panels.cpp
+    src/ui/Screenshots.cpp
+    src/platform/NativeKeys.h
+    src/platform/NativeKeys_win.cpp
+    src/platform/NativeKeys_other.cpp
 )
+
+if(APPLE)
+    target_sources(Clavion PRIVATE src/platform/NativeKeys_mac.mm)
+    target_link_libraries(Clavion PRIVATE "-framework Carbon" "-framework AppKit")
+endif()
 
 target_compile_definitions(Clavion PUBLIC
     JUCE_WEB_BROWSER=0

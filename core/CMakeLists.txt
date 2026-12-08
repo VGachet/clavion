@@ -5,6 +5,15 @@ add_library(clavion_core STATIC
     src/Pattern.cpp
     src/RenderList.cpp
     src/StateCodec.cpp
+    src/History.cpp
+    src/Snap.cpp
+    src/Scale.cpp
+    src/EditOps.cpp
+    src/Template.cpp
+    src/Tools.cpp
+    src/Keys.cpp
+    src/Keymap.cpp
+    src/MidiFile.cpp
 )
 
 target_include_directories(clavion_core PUBLIC include)

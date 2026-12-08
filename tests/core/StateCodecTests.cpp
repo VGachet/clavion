@@ -52,17 +52,60 @@ TEST_CASE("State round-trips every note property", "[state]")
         CHECK(out->pattern.notes()[i] == in.pattern.notes()[i]);
 }
 
-TEST_CASE("State v1 layout is frozen", "[state]")
+TEST_CASE("State v2 layout: v1 prefix is frozen, extension follows", "[state]")
 {
     const auto bytes = encodeState(sampleState());
-    REQUIRE(bytes.size() == kHeaderSize + 2 * kNoteSizeV1);
+    constexpr std::size_t v1Size = kHeaderSize + 2 * kNoteSizeV1;
+    REQUIRE(bytes.size() == v1Size + 11 + 4); // 11 x u8 settings + u32 markerCount (0)
     CHECK(bytes[0] == 'C');
     CHECK(bytes[1] == 'L');
     CHECK(bytes[2] == 'V');
     CHECK(bytes[3] == 'N');
-    CHECK(bytes[4] == 1); // version, little-endian
+    CHECK(bytes[4] == 2); // version, little-endian
     CHECK(bytes[5] == 0);
     CHECK(bytes[8] == 5); // MIDI channel
+}
+
+TEST_CASE("v1 states (M0) still load with v2 defaults", "[state][migration]")
+{
+    auto bytes = encodeState(sampleState());
+    bytes.resize(kHeaderSize + 2 * kNoteSizeV1);
+    bytes[4] = 1;
+    const auto out = decodeState(bytes.data(), bytes.size());
+    REQUIRE(out.has_value());
+    CHECK(out->midiChannel == 5);
+    CHECK(out->pattern.size() == 2);
+    CHECK(out->outputMode == OutputMode::Plain);
+    CHECK(out->mpeBendRange == 48);
+    CHECK(out->markers.empty());
+}
+
+TEST_CASE("v2 settings and markers round-trip", "[state]")
+{
+    auto in = sampleState();
+    in.outputMode = OutputMode::Mpe;
+    in.mpeBendRange = 24;
+    in.scale.root = 9;
+    in.scale.type = 2;
+    in.scale.snapNotes = true;
+    in.tsNumerator = 7;
+    in.tsDenominator = 8;
+    in.globalSnap = SnapMode::Beat3;
+    in.keyboardLayout = KeyboardLayout::AzertyMac;
+    in.markers = { { 960, "Drop \xc3\xa9", MarkerType::Normal }, { 3840, "", MarkerType::PatternLength } };
+    const auto bytes = encodeState(in);
+    const auto out = decodeState(bytes.data(), bytes.size());
+    REQUIRE(out.has_value());
+    CHECK(out->outputMode == OutputMode::Mpe);
+    CHECK(out->mpeBendRange == 24);
+    CHECK(out->scale.root == 9);
+    CHECK(out->scale.type == 2);
+    CHECK(out->scale.snapNotes);
+    CHECK(out->tsNumerator == 7);
+    CHECK(out->tsDenominator == 8);
+    CHECK(out->globalSnap == SnapMode::Beat3);
+    CHECK(out->keyboardLayout == KeyboardLayout::AzertyMac);
+    CHECK(out->markers == in.markers);
 }
 
 TEST_CASE("Corrupt, truncated or future states are rejected", "[state]")

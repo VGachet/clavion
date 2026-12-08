@@ -3,7 +3,9 @@
 
 #include <cstring>
 #include <type_traits>
+#include <algorithm>
 #include <limits>
+#include <string>
 
 namespace clv {
 
@@ -85,6 +87,15 @@ public:
         return true;
     }
 
+    bool getString(std::string& out, std::size_t n)
+    {
+        if (size_ - pos_ < n)
+            return false;
+        out.assign(reinterpret_cast<const char*>(data_ + pos_), n);
+        pos_ += n;
+        return true;
+    }
+
     bool expectBytes(const void* p, std::size_t n)
     {
         if (size_ - pos_ < n || std::memcmp(data_ + pos_, p, n) != 0)
@@ -141,6 +152,28 @@ std::vector<std::uint8_t> encodeState(const PluginState& state)
     w.put(static_cast<std::uint32_t>(state.pattern.size()));
     for (const auto& n : state.pattern.notes())
         writeNote(w, n);
+
+    // ---- v2 ----
+    w.put(static_cast<std::uint8_t>(state.outputMode));
+    w.put(state.mpeBendRange);
+    w.put(state.scale.root);
+    w.put(state.scale.type);
+    w.putBool(state.scale.snapNotes);
+    w.putBool(state.scale.snapInput);
+    w.put(state.scale.shading);
+    w.put(state.tsNumerator);
+    w.put(state.tsDenominator);
+    w.put(static_cast<std::uint8_t>(state.globalSnap));
+    w.put(static_cast<std::uint8_t>(state.keyboardLayout));
+    w.put(static_cast<std::uint32_t>(state.markers.size()));
+    for (const auto& m : state.markers)
+    {
+        w.put(m.time);
+        w.put(static_cast<std::uint8_t>(m.type));
+        const auto len = static_cast<std::uint16_t>(std::min<std::size_t>(m.name.size(), 0xffff));
+        w.put(len);
+        w.putBytes(m.name.data(), len);
+    }
     return out;
 }
 
@@ -172,6 +205,39 @@ std::optional<PluginState> decodeState(const std::uint8_t* data, std::size_t siz
         if (! readNote(r, n))
             return std::nullopt;
         state.pattern.add(n);
+    }
+
+    if (version < 2)
+        return state; // v1: everything else keeps its default
+
+    std::uint8_t mode = 0, snap = 0, layout = 0;
+    std::uint32_t markerCount = 0;
+    if (! r.get(mode) || ! r.get(state.mpeBendRange) || ! r.get(state.scale.root) || ! r.get(state.scale.type)
+        || ! r.getBool(state.scale.snapNotes) || ! r.getBool(state.scale.snapInput) || ! r.get(state.scale.shading)
+        || ! r.get(state.tsNumerator) || ! r.get(state.tsDenominator) || ! r.get(snap) || ! r.get(layout)
+        || ! r.get(markerCount) || markerCount > 65536)
+        return std::nullopt;
+
+    state.outputMode = mode == 1 ? OutputMode::Mpe : OutputMode::Plain;
+    state.mpeBendRange = static_cast<std::uint8_t>(std::clamp<int>(state.mpeBendRange, 1, 96));
+    state.scale.root = static_cast<std::uint8_t>(state.scale.root % 12);
+    state.scale.type = static_cast<std::uint8_t>(std::min<int>(state.scale.type, static_cast<int>(scaleTypes().size()) - 1));
+    state.scale.shading = static_cast<std::uint8_t>(std::min<int>(state.scale.shading, 2));
+    state.tsNumerator = static_cast<std::uint8_t>(std::clamp<int>(state.tsNumerator, 1, 32));
+    state.tsDenominator = static_cast<std::uint8_t>(std::clamp<int>(state.tsDenominator, 1, 32));
+    state.globalSnap = snap <= static_cast<std::uint8_t>(SnapMode::Markers) ? static_cast<SnapMode>(snap) : SnapMode::Step1;
+    state.keyboardLayout = layout <= static_cast<std::uint8_t>(KeyboardLayout::Qwertz)
+                             ? static_cast<KeyboardLayout>(layout) : KeyboardLayout::Auto;
+
+    for (std::uint32_t i = 0; i < markerCount; ++i)
+    {
+        Marker m;
+        std::uint8_t type = 0;
+        std::uint16_t len = 0;
+        if (! r.get(m.time) || ! r.get(type) || ! r.get(len) || ! r.getString(m.name, len))
+            return std::nullopt;
+        m.type = static_cast<MarkerType>(std::min<int>(type, 3));
+        state.markers.push_back(std::move(m));
     }
 
     return state;

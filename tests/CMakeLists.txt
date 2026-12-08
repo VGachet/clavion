@@ -7,6 +7,10 @@ add_executable(clavion_tests
     core/SchedulerTests.cpp
     core/StateCodecTests.cpp
     core/RcuBoxTests.cpp
+    core/EditTests.cpp
+    core/ToolsTests.cpp
+    core/KeysTests.cpp
+    core/MidiFileTests.cpp
 )
 
 target_link_libraries(clavion_tests PRIVATE clavion_core clavion_warnings Catch2::Catch2WithMain)
