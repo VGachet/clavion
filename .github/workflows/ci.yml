@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-14
+            werror: "ON"
+            pluginval_zip: pluginval_macOS.zip
+            pluginval_bin: pluginval.app/Contents/MacOS/pluginval
+          - name: Windows
+            os: windows-latest
+            werror: "OFF" # switch ON once the MSVC build is warning-free
+            pluginval_zip: pluginval_Windows.zip
+            pluginval_bin: pluginval.exe
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache downloaded dependencies
+        uses: actions/cache@v4
+        with:
+          path: build/_deps/*-src
+          key: deps-${{ runner.os }}-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DCLAVION_WERROR=${{ matrix.werror }}
+          -DCLAVION_COPY_PLUGIN=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Unit tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: pluginval (strictness 10)
+        run: |
+          curl -sSfL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/latest/download/${{ matrix.pluginval_zip }}"
+          unzip -oq pluginval.zip -d pluginval
+          ./pluginval/${{ matrix.pluginval_bin }} --strictness-level 10 --validate-in-process \
+            --skip-gui-tests --timeout-ms 300000 \
+            --validate "build/plugin/Clavion_artefacts/Release/VST3/Clavion.vst3"
+
+      - name: auval
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R build/plugin/Clavion_artefacts/Release/AU/Clavion.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumu Clv1 Tmpl
+
+      - name: Upload plugins
+        uses: actions/upload-artifact@v4
+        with:
+          name: Clavion-${{ runner.os }}
+          path: |
+            build/plugin/Clavion_artefacts/Release/VST3
+            build/plugin/Clavion_artefacts/Release/AU
+
+  sanitizers:
+    name: Core tests (${{ matrix.sanitizer }})
+    runs-on: macos-14
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [thread, "address,undefined"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCLAVION_BUILD_PLUGIN=OFF
+          -DCLAVION_WERROR=ON
+          "-DCMAKE_CXX_FLAGS=-fsanitize=${{ matrix.sanitizer }} -fno-omit-frame-pointer"
+          "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=${{ matrix.sanitizer }}"
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

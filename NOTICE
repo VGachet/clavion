@@ -1,0 +1,36 @@
+Clavion
+Copyright (C) 2026 Temper Lab
+https://github.com/VGachet/clavion
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See the LICENSE file.
+
+ADDITIONAL TERMS (GNU GPL version 3, section 7, paragraph b)
+------------------------------------------------------------
+Any copy, modified version or derivative work of this program must preserve
+the following author attribution:
+
+    "Based on Clavion by Temper Lab - https://github.com/VGachet/clavion"
+
+1. In the program's Appropriate Legal Notices (the About box or credits
+   screen of the plugin or application), and
+2. In the README or equivalent documentation distributed with the source
+   code and with binaries.
+
+The attribution must stay readable and must not be removed or hidden.
+Modified versions must also be marked as changed from the original, as
+required by GPLv3 section 5(a).
+
+TRADEMARKS
+----------
+This is an independent project. It is not affiliated with, endorsed by or
+sponsored by Image-Line Software (FL Studio) or Ableton AG (Live).
+"FL Studio", "Ableton" and "Live" are trademarks of their respective owners
+and are used only to describe compatibility and behaviour.
+No code, artwork, presets or other material from FL Studio is included.
+
+THIRD-PARTY SOFTWARE
+--------------------
+See THIRD_PARTY.md.

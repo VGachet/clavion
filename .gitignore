@@ -1,0 +1,11 @@
+/build/
+/cmake-build-*/
+/out/
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+compile_commands.json
+# Local FL Studio captures that may contain third-party material: keep out of git
+/tests/golden/_raw/

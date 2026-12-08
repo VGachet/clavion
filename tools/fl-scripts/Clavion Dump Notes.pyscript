@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Clavion project - fixture capture.
+# Logs the current score as JSON lines (one header line, then one line per note)
+# to the script debug log. Does NOT modify the score.
+# Copy the output to tests/golden/fl-2026/<tool>/<case>.jsonl (see docs/research/fl-fixtures.md).
+
+import flclavion as flp
+
+
+def b(value):
+    return "true" if value else "false"
+
+
+def f(value):
+    return "{:.6f}".format(value)
+
+
+def createDialog():
+    form = flp.ScriptDialog(
+        "Clavion Dump Notes",
+        "Logs every note as JSON lines in the script debug log. The score is not changed.")
+    form.addInputCheckbox("Selected notes only", False)
+    return form
+
+
+def apply(form):
+    selected_only = form.getInputValue("Selected notes only")
+    score = flp.score
+    sel = score.getTimelineSelection()
+
+    lines = []
+    lines.append('{"ppq":' + str(score.PPQ)
+                 + ',"count":' + str(score.noteCount)
+                 + ',"sel":[' + str(sel[0]) + ',' + str(sel[1]) + ']'
+                 + ',"ts":[' + str(score.tsnum) + ',' + str(score.tsden) + ']')
+
+    # Default properties of the draw tool (gives FL's default velocity/release/...)
+    d = score.getDefaultNoteProperties()
+    lines[0] += (',"defaults":{"l":' + str(d.length) + ',"v":' + f(d.velocity)
+                 + ',"r":' + f(d.release) + ',"p":' + f(d.pan) + ',"x":' + f(d.fcut)
+                 + ',"y":' + f(d.fres) + ',"f":' + str(d.pitchofs) + ',"c":' + str(d.color) + '}}')
+
+    for i in range(score.noteCount):
+        n = score.getNote(i)
+        if selected_only and not n.selected:
+            continue
+        lines.append('{"t":' + str(n.time)
+                     + ',"l":' + str(n.length)
+                     + ',"k":' + str(n.number)
+                     + ',"v":' + f(n.velocity)
+                     + ',"r":' + f(n.release)
+                     + ',"p":' + f(n.pan)
+                     + ',"x":' + f(n.fcut)
+                     + ',"y":' + f(n.fres)
+                     + ',"f":' + str(n.pitchofs)
+                     + ',"c":' + str(n.color)
+                     + ',"rep":' + str(n.repeats)
+                     + ',"g":' + str(n.group)
+                     + ',"s":' + b(n.slide)
+                     + ',"o":' + b(n.porta)
+                     + ',"m":' + b(n.muted)
+                     + ',"sel":' + b(n.selected) + '}')
+
+    flp.Utils.log("----- CLAVION DUMP BEGIN -----")
+    for line in lines:
+        flp.Utils.log(line)
+    flp.Utils.log("----- CLAVION DUMP END -----")
