@@ -132,9 +132,9 @@ private:
     juce::ScrollBar hScroll_ { false }, vScroll_ { true };
     juce::ComboBox laneBox_;
 
-    int laneHeight_ = 130;
+    int laneHeight_ = 118;
     bool draggingSplitter_ = false;
-    juce::Rectangle<int> splitter_, statusArea_;
+    juce::Rectangle<int> splitter_, statusArea_, laneArea_;
     std::set<clv::PhysicalKey> pianoDown_;
     std::map<clv::PhysicalKey, int> pianoNotes_;
     double lastPlayhead_ = -1.0;

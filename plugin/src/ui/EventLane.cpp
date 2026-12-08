@@ -6,20 +6,21 @@
 namespace ui {
 
 namespace {
-constexpr float kPad = 6.0f;
+constexpr float kPadTop = 20.0f;    // room for the lane tab
+constexpr float kPadBottom = 6.0f;  // stems start 6 px above the bottom
 constexpr float kHit = 5.0f;
 } // namespace
 
 float EventLane::valueAt(float y) const
 {
-    const float h = static_cast<float>(getHeight()) - 2.0f * kPad;
-    return std::clamp(1.0f - (y - kPad) / std::max(1.0f, h), 0.0f, 1.0f);
+    const float h = static_cast<float>(getHeight()) - kPadTop - kPadBottom;
+    return std::clamp(1.0f - (y - kPadTop) / std::max(1.0f, h), 0.0f, 1.0f);
 }
 
 float EventLane::yFor(float value) const
 {
-    const float h = static_cast<float>(getHeight()) - 2.0f * kPad;
-    return kPad + (1.0f - value) * h;
+    const float h = static_cast<float>(getHeight()) - kPadTop - kPadBottom;
+    return kPadTop + (1.0f - value) * h;
 }
 
 void EventLane::paint(juce::Graphics& g)
@@ -31,64 +32,75 @@ void EventLane::paint(juce::Graphics& g)
     const float w = static_cast<float>(getWidth());
     const float h = static_cast<float>(getHeight());
 
-    g.fillAll(theme::background.darker(0.15f));
+    g.fillAll(theme::lane);
 
-    // grid
+    // value lines at 25 / 50 / 75 %
+    for (float f : { 0.25f, 0.5f, 0.75f })
+    {
+        g.setColour(f == 0.5f && clv::isBipolar(prop) ? juce::Colour(0x1affffff) : juce::Colour(0x0fffffff));
+        g.fillRect(0.0f, std::floor(yFor(f)), w, 1.0f);
+    }
+
+    // beats and bars
     const auto bar = clv::ticksPerBar(doc.tsNumerator, doc.tsDenominator);
     const auto beat = clv::kPPQ * 4 / std::max<int>(1, doc.tsDenominator);
     for (auto t = static_cast<clv::Tick>(v.scrollTick) / beat * beat; v.tickToX(static_cast<double>(t)) < w; t += beat)
     {
-        g.setColour(t % bar == 0 ? theme::gridBar : theme::gridLine);
-        g.drawVerticalLine(static_cast<int>(v.tickToX(static_cast<double>(t))), 0.0f, h);
-    }
-    for (float f : { 0.25f, 0.5f, 0.75f })
-    {
-        g.setColour(f == 0.5f && clv::isBipolar(prop) ? theme::gridBar : theme::gridLine.withAlpha(0.6f));
-        g.drawHorizontalLine(static_cast<int>(yFor(f)), 0.0f, w);
+        g.setColour(t % bar == 0 ? juce::Colour(0x4dc9ced5) : juce::Colour(0x0fffffff));
+        g.fillRect(std::floor(v.tickToX(static_cast<double>(t))), 0.0f, 1.0f, h);
     }
 
+    // stems and diamond heads
     const float base = clv::isBipolar(prop) ? yFor(0.5f) : yFor(0.0f);
     const bool hasSel = ! sel.empty();
-    for (const auto& n : doc.pattern.notes())
-    {
-        const float x = v.tickToX(static_cast<double>(n.start));
-        if (x < -8.0f || x > w + 8.0f)
-            continue;
-        const bool selected = sel.contains(n.id);
-        const float value = clv::getNormalized(n, prop);
-        const float y = yFor(value);
-        auto c = theme::noteColour(n.color);
-        if (selected)
-            c = theme::selection;
-        else if (hasSel)
-            c = c.withMultipliedAlpha(0.35f);
-        if (n.muted)
-            c = c.withSaturation(0.0f);
-
-        // Length shadow
-        const float x1 = v.tickToX(static_cast<double>(n.end()));
-        g.setColour(c.withAlpha(0.12f));
-        g.fillRect(juce::Rectangle<float>(x, std::min(y, base), std::max(1.0f, x1 - x), std::abs(base - y)));
-
+    const auto drawStem = [&](const clv::Note& n, juce::Colour c) {
+        const float x = std::floor(v.tickToX(static_cast<double>(n.start))) + 3.0f;
+        const float y = std::round(yFor(clv::getNormalized(n, prop)));
         g.setColour(c);
-        g.drawLine(x, base, x, y, 2.0f);
-        g.fillEllipse(x - 3.5f, y - 3.5f, 7.0f, 7.0f);
-        g.setColour(c.darker(0.6f));
-        g.drawEllipse(x - 3.5f, y - 3.5f, 7.0f, 7.0f, 1.0f);
+        g.fillRect(juce::Rectangle<float>(x, std::min(y, base), 1.0f, std::max(1.0f, std::abs(base - y))));
+        const auto d = theme::diamond({ x + 0.5f, y }, 6.0f);
+        g.fillPath(d);
+        g.setColour(juce::Colours::white.withAlpha(c.getFloatAlpha()));
+        g.strokePath(d, juce::PathStrokeType(1.0f));
+    };
+    for (int pass = 0; pass < 2; ++pass)
+        for (const auto& n : doc.pattern.notes())
+        {
+            const bool selected = sel.contains(n.id);
+            if (selected != (pass == 1))
+                continue;
+            const float x = v.tickToX(static_cast<double>(n.start));
+            if (x < -8.0f || x > w + 8.0f)
+                continue;
+            auto c = selected ? theme::selected : theme::noteColour(n.color);
+            if (! selected && hasSel)
+                c = c.withMultipliedAlpha(0.35f);
+            if (n.muted)
+                c = c.withMultipliedAlpha(0.35f);
+            drawStem(n, c);
+        }
+
+    // past the pattern end
+    const float endX = std::floor(v.tickToX(static_cast<double>(doc.pattern.length())));
+    if (endX < w)
+    {
+        g.setColour(theme::outOfLoop);
+        g.fillRect(juce::Rectangle<float>(std::max(0.0f, endX), 0.0f, w - std::max(0.0f, endX), h));
+        g.setColour(theme::text);
+        g.fillRect(endX, 0.0f, 1.0f, h);
     }
 
     if (mode_ == Mode::Line)
     {
-        g.setColour(theme::accent2);
+        g.setColour(theme::bright);
         g.drawLine(juce::Line<float>(down_, last_), 1.5f);
     }
 
-    g.setColour(theme::dim);
-    g.setFont(theme::font(11.0f));
-    g.drawText(clv::propertyName(prop), juce::Rectangle<float>(6.0f, 2.0f, 200.0f, 14.0f), juce::Justification::centredLeft, false);
-
-    g.setColour(theme::border);
-    g.drawHorizontalLine(0, 0.0f, w);
+    // lane tab
+    const auto name = juce::String(clv::propertyName(prop));
+    const auto f = theme::gothic(16.0f);
+    const float tw = theme::textWidth(f, name) + 20.0f + theme::slant(20.0f);
+    theme::drawTag(g, { 8.0f, 6.0f, tw, 20.0f }, name, f, theme::lineStrong, juce::Colour(0xffeef0f3));
 }
 
 std::vector<const clv::Note*> EventLane::editableBetween(float x0, float x1) const

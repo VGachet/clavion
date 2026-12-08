@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+### Changed
+- New "Temper chrome" look: near-black surfaces, chrome gradients, slanted buttons and tags, chrome-reflection notes, diamond event-lane heads, chamfered dialogs with chrome knobs (value ring, needle, value tag). Layout metrics follow the style spec (toolbar 44 px, rows 13 px, 17 px steps by default).
+- Embedded fonts: Chakra Petch for all text, Pirata One for titles only (both SIL OFL 1.1, see THIRD_PARTY.md).
+
 ### Added
 - Full piano roll editor: Draw, Paint, Paint drum, Delete, Mute, Slice, Select, Zoom and Playback tools with FL-style clicks and modifiers (Alt = no snap, Shift = clone, right-Shift = slice/stretch, middle drag = pan...).
 - Event lane for velocity, pan, release, Mod X, Mod Y, fine pitch and repeats (freehand, line, constant, reset), Alt+wheel editing, note properties dialog.

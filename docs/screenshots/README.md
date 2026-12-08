@@ -13,7 +13,7 @@ Les dialogues sont capturés **avec l'aperçu en direct** : les notes de la gril
 
 | Fichier | Ce qu'on voit |
 |---|---|
-| [01-piano-roll.png](01-piano-roll.png) | Le piano roll avec le pattern de démo : 4 accords (couleur verte) et une mélodie (rose). Barre d'outils : menu, outils (Draw actif), snap, gamme, couleur, porta/slide, clavier de saisie, sortie, disposition clavier, glisser MIDI, undo/redo. En bas, l'Event lane en Velocity (sucettes). |
+| [01-piano-roll.png](01-piano-roll.png) | Le piano roll avec le pattern de démo : 4 accords (couleur turquoise) et une mélodie (rose). Barre d'outils : menu, outils (Draw actif), snap, gamme, couleur, porta/slide, clavier de saisie, sortie, disposition clavier, glisser MIDI, undo/redo. En bas, l'Event lane en Velocity (tiges et têtes en losange). |
 | [02-selection-pan-lane.png](02-selection-pan-lane.png) | La mélodie sélectionnée (notes rouges) ; l'Event lane affiche le panoramique de chaque note, centré sur zéro. |
 | [03-quantize.png](03-quantize.png) | Dialogue Quantize : grille ou groove template, Start, Sensitivity, Duration, vélocité du groove, mode des durées. |
 | [04-chop.png](04-chop.png) | Dialogue Chop sur les accords : motif (ici « Snap grid »), Absolute, Time, niveaux, Group notes. Les accords sont découpés en double croches. |
@@ -24,4 +24,6 @@ Les dialogues sont capturés **avec l'aperçu en direct** : les notes de la gril
 | [09-typing-piano-azerty.png](09-typing-piano-azerty.png) | Clavier de saisie actif en AZERTY : la lettre de chaque touche du Mac est affichée sur le clavier de gauche (W S X D C… pour do4, A é Z… pour do5). Quand deux touches jouent la même note, les deux sont affichées (« A; »). |
 | [10-scale-mpe-finepitch.png](10-scale-mpe-finepitch.png) | Gamme de do majeur avec ombrage (lignes hors gamme plus sombres), sortie MPE, Event lane en Fine pitch. |
 
-Interface 100 % originale (palette, icônes vectorielles, molettes à anneau de valeur, mise en page) : aucun élément graphique de FL Studio n'est repris.
+Style « chrome Temper » : fonds presque noirs, dégradés chromés, boutons et étiquettes inclinés à −14°, notes avec reflet chromé, molettes chromées avec anneau de valeur, aiguille et étiquette de valeur. Polices embarquées : Chakra Petch pour tous les textes, Pirata One pour les titres seulement (SIL OFL 1.1).
+
+Interface 100 % originale (palette, icônes vectorielles, mise en page) : aucun élément graphique de FL Studio n'est repris.

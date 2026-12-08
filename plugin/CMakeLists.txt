@@ -28,12 +28,25 @@ juce_add_plugin(Clavion
     COPY_PLUGIN_AFTER_BUILD     ${CLAVION_COPY_PLUGIN}
 )
 
+# Embedded fonts (SIL Open Font License 1.1, see resources/fonts/OFL-*.txt)
+juce_add_binary_data(ClavionFonts
+    HEADER_NAME ClavionFonts.h
+    NAMESPACE   ClavionFonts
+    SOURCES
+        resources/fonts/ChakraPetch-Medium.ttf
+        resources/fonts/ChakraPetch-SemiBold.ttf
+        resources/fonts/ChakraPetch-Bold.ttf
+        resources/fonts/PirataOne-Regular.ttf
+)
+set_target_properties(ClavionFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 target_sources(Clavion PRIVATE
     src/PluginProcessor.cpp
     src/PluginProcessor.h
     src/PluginEditor.cpp
     src/PluginEditor.h
     src/ui/Theme.h
+    src/ui/Theme.cpp
     src/ui/View.h
     src/ui/Toolbar.cpp
     src/ui/Keyboard.cpp
@@ -64,6 +77,7 @@ target_compile_definitions(Clavion PUBLIC
 target_link_libraries(Clavion
     PRIVATE
         clavion_core
+        ClavionFonts
         juce::juce_audio_utils
         juce::juce_audio_processors
         juce::juce_gui_basics

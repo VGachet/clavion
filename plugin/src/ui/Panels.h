@@ -42,7 +42,7 @@ protected:
 
     void preview();
     void addKnob(const juce::String& name, double min, double max, double step, float& value,
-                 std::function<juce::String(double)> format = {});
+                 std::function<juce::String(double)> format = {}, bool bipolar = false);
     void addIntKnob(const juce::String& name, int min, int max, int& value, std::function<juce::String(double)> format = {});
     void addCombo(const juce::String& name, const juce::StringArray& items, int& index, int width = 170);
     void addToggle(const juce::String& name, bool& value);

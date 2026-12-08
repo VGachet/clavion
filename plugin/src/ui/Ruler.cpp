@@ -9,65 +9,69 @@ void Ruler::paint(juce::Graphics& g)
 {
     const auto& v = ed_.view;
     const auto& doc = ed_.proc.doc();
-    const float h = static_cast<float>(getHeight());
+    const float h = static_cast<float>(getHeight()) - 1.0f; // bottom line
     const auto bar = clv::ticksPerBar(doc.tsNumerator, doc.tsDenominator);
     const auto beat = clv::kPPQ * 4 / std::max<int>(1, doc.tsDenominator);
 
-    g.fillAll(theme::panel);
+    g.setGradientFill(juce::ColourGradient::vertical(juce::Colour(0xff111214), 0.0f, theme::panel, h));
+    g.fillAll();
 
     if (selStart >= 0 && selEnd > selStart)
     {
-        g.setColour(theme::selection.withAlpha(0.35f));
+        g.setColour(theme::selected.withAlpha(0.3f));
         g.fillRect(juce::Rectangle<float>(v.tickToX(static_cast<double>(selStart)), 0.0f,
                                           v.tickToX(static_cast<double>(selEnd)) - v.tickToX(static_cast<double>(selStart)), h));
     }
 
     const auto first = static_cast<clv::Tick>(v.scrollTick) / beat * beat;
     const auto last = static_cast<clv::Tick>(v.xToTickExact(static_cast<float>(getWidth()))) + beat;
-    const bool showBeats = static_cast<double>(beat) * v.pxPerTick > 18.0;
+    const bool showBeats = static_cast<double>(beat) * v.pxPerTick > 10.0;
     const int barStep = std::max(1, static_cast<int>(std::ceil(40.0 / (static_cast<double>(bar) * v.pxPerTick))));
 
+    g.setFont(theme::ui(11.0f, theme::Weight::Bold));
     for (auto t = first; t <= last; t += beat)
     {
-        const float x = v.tickToX(static_cast<double>(t));
-        const bool isBar = t % bar == 0;
-        if (isBar)
+        const float x = std::floor(v.tickToX(static_cast<double>(t)));
+        if (t % bar == 0)
         {
             const auto barIndex = t / bar;
-            g.setColour(theme::gridBar);
-            g.drawVerticalLine(static_cast<int>(x), h * 0.35f, h);
-            if (barIndex % barStep == 0)
+            if (barIndex % barStep != 0)
             {
-                g.setColour(theme::text);
-                g.setFont(theme::font(11.0f, true));
-                g.drawText(juce::String(barIndex + 1), juce::Rectangle<float>(x + 3.0f, 1.0f, 40.0f, h * 0.6f),
-                           juce::Justification::centredLeft, false);
+                g.setColour(juce::Colour(0x59c9ced5));
+                g.fillRect(juce::Rectangle<float>(x, h - 6.0f, 1.0f, 6.0f));
+                continue;
             }
+            g.setColour(theme::secondary);
+            g.fillRect(juce::Rectangle<float>(x, 3.0f, 1.0f, h - 3.0f));
+            g.setColour(theme::bright);
+            g.drawText(juce::String(barIndex + 1), juce::Rectangle<float>(x + 6.0f, 3.0f, 40.0f, 12.0f),
+                       juce::Justification::centredLeft, false);
         }
         else if (showBeats)
         {
-            g.setColour(theme::gridBeat);
-            g.drawVerticalLine(static_cast<int>(x), h * 0.7f, h);
+            g.setColour(juce::Colour(0x59c9ced5));
+            g.fillRect(juce::Rectangle<float>(x, h - 6.0f, 1.0f, 6.0f));
         }
     }
 
-    // Pattern end (loop length): draggable.
-    const float endX = v.tickToX(static_cast<double>(doc.pattern.length()));
-    juce::Path tri;
-    tri.addTriangle(endX - 6.0f, 0.0f, endX + 6.0f, 0.0f, endX, 9.0f);
-    g.setColour(theme::accent2);
-    g.fillPath(tri);
-    g.drawVerticalLine(static_cast<int>(endX), 0.0f, h);
-
     for (const auto& m : doc.markers)
     {
-        const float x = v.tickToX(static_cast<double>(m.time));
-        g.setColour(theme::accent);
-        g.drawVerticalLine(static_cast<int>(x), 0.0f, h);
-        g.setFont(theme::font(10.0f));
-        g.drawText(juce::String::fromUTF8(m.name.c_str()), juce::Rectangle<float>(x + 2.0f, h * 0.5f, 120.0f, h * 0.5f),
-                   juce::Justification::centredLeft, true);
+        const float x = std::floor(v.tickToX(static_cast<double>(m.time)));
+        g.setColour(theme::marker);
+        g.fillRect(juce::Rectangle<float>(x, 0.0f, 1.0f, h));
+        g.setFont(theme::ui(10.0f, theme::Weight::SemiBold, 0.04f));
+        g.drawText(juce::String::fromUTF8(m.name.c_str()).toUpperCase(),
+                   juce::Rectangle<float>(x + 4.0f, h * 0.5f, 120.0f, h * 0.5f), juce::Justification::centredLeft, true);
     }
+
+    // Pattern end (loop length): chrome diamond, draggable.
+    const float endX = std::floor(v.tickToX(static_cast<double>(doc.pattern.length()))) + 0.5f;
+    const auto d = theme::diamond({ endX, 9.5f }, 9.0f);
+    g.setGradientFill(juce::ColourGradient(juce::Colours::white, endX - 4.5f, 5.0f, juce::Colour(0xff9aa0a8), endX + 4.5f, 14.0f,
+                                           false));
+    g.fillPath(d);
+    g.setColour(juce::Colours::white);
+    g.strokePath(d, juce::PathStrokeType(1.0f));
 
     const double ph = ed_.playheadTick();
     if (ph >= 0.0)
@@ -79,8 +83,8 @@ void Ruler::paint(juce::Graphics& g)
         g.fillPath(p);
     }
 
-    g.setColour(theme::border);
-    g.drawHorizontalLine(getHeight() - 1, 0.0f, static_cast<float>(getWidth()));
+    g.setColour(theme::line);
+    g.fillRect(juce::Rectangle<float>(0.0f, h, static_cast<float>(getWidth()), 1.0f));
 }
 
 void Ruler::mouseMove(const juce::MouseEvent& e)

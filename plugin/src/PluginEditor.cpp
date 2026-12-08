@@ -13,12 +13,13 @@
 
 namespace {
 
-constexpr int kToolbarH = 36;
-constexpr int kStatusH = 22;
-constexpr int kKeyboardW = 78;
-constexpr int kRulerH = 24;
-constexpr int kScrollW = 12;
-constexpr int kSplitterH = 6;
+constexpr int kToolbarH = 44;
+constexpr int kStatusH = 34;
+constexpr int kKeyboardW = 76;
+constexpr int kRulerH = 22;
+constexpr int kScrollW = 8;
+constexpr int kHScrollStrip = 19; // horizontal scrollbar row: 5 px, bar, 6 px
+constexpr int kSplitterH = 8;
 
 constexpr int kMenuSnapBase = 2000;
 constexpr int kMenuAbout = 3000;
@@ -64,6 +65,7 @@ ClavionEditor::ClavionEditor(ClavionProcessor& p)
         laneBox_.addItem(clv::propertyName(static_cast<clv::NoteProperty>(i)), i + 1);
     laneBox_.setSelectedId(1, juce::dontSendNotification);
     laneBox_.setWantsKeyboardFocus(false);
+    laneBox_.getProperties().set(theme::prop::compact, true);
     laneBox_.onChange = [this] {
         laneProperty = static_cast<clv::NoteProperty>(laneBox_.getSelectedId() - 1);
         lane_->repaint();
@@ -183,35 +185,37 @@ void ClavionEditor::resized()
     toolbar_->setBounds(r.removeFromTop(kToolbarH));
     statusArea_ = r.removeFromBottom(kStatusH);
 
+    auto scrollRow = r.removeFromBottom(kHScrollStrip);
     auto left = r.removeFromLeft(kKeyboardW);
-    vScroll_.setBounds(r.removeFromRight(kScrollW).withTrimmedTop(kRulerH));
-    left.removeFromRight(0);
+    auto rightColumn = r.removeFromRight(kScrollW);
+    hScroll_.setBounds(scrollRow.withX(kKeyboardW).withWidth(r.getWidth()).withTrimmedTop(5).withHeight(kScrollW));
 
-    hScroll_.setBounds(r.removeFromBottom(kScrollW).withX(kKeyboardW));
     if (showEventEditor)
     {
         const int laneH = std::clamp(laneHeight_, 60, std::max(60, r.getHeight() - 160));
-        auto lane = r.removeFromBottom(laneH);
-        lane_->setBounds(lane);
+        lane_->setBounds(r.removeFromBottom(laneH));
         lane_->setVisible(true);
-        auto laneLeft = left.removeFromBottom(laneH + kScrollW);
-        laneBox_.setBounds(laneLeft.removeFromTop(laneH).reduced(4, 4).removeFromTop(24));
+        laneArea_ = left.removeFromBottom(laneH);
+        laneBox_.setBounds(laneArea_.getX() + 4, laneArea_.getY() + 8, kKeyboardW - 7, 24);
         laneBox_.setVisible(true);
-        splitter_ = r.removeFromBottom(kSplitterH);
+        splitter_ = r.removeFromBottom(kSplitterH).withX(0).withWidth(getWidth());
         left.removeFromBottom(kSplitterH);
+        rightColumn.removeFromBottom(laneH + kSplitterH);
     }
     else
     {
         lane_->setVisible(false);
         laneBox_.setVisible(false);
         splitter_ = {};
-        left.removeFromBottom(kScrollW);
+        laneArea_ = {};
     }
 
     ruler_->setBounds(r.removeFromTop(kRulerH));
     left.removeFromTop(kRulerH);
+    rightColumn.removeFromTop(kRulerH);
     grid_->setBounds(r);
     keyboard_->setBounds(left);
+    vScroll_.setBounds(rightColumn);
 
     if (panel_ != nullptr)
     {
@@ -224,39 +228,70 @@ void ClavionEditor::resized()
 
 void ClavionEditor::paint(juce::Graphics& g)
 {
-    g.fillAll(theme::background);
+    g.fillAll(theme::window);
 
-    // corner above the keyboard: zoom/time info
+    // corner above the keyboard: time signature
     auto corner = juce::Rectangle<int>(0, kToolbarH, kKeyboardW, kRulerH);
     g.setColour(theme::panel);
     g.fillRect(corner);
-    g.setColour(theme::dim);
-    g.setFont(theme::font(10.0f));
-    g.drawText(juce::String(proc.doc().tsNumerator) + "/" + juce::String(proc.doc().tsDenominator), corner.reduced(6, 0),
-               juce::Justification::centredLeft);
+    g.setColour(theme::line);
+    g.fillRect(corner.removeFromBottom(1));
+    g.fillRect(corner.removeFromRight(1));
+    g.setColour(theme::muted);
+    g.setFont(theme::ui(10.0f, theme::Weight::SemiBold));
+    g.drawText(juce::String(proc.doc().tsNumerator) + "/" + juce::String(proc.doc().tsDenominator),
+               juce::Rectangle<int>(8, kToolbarH + 6, kKeyboardW - 8, 12), juce::Justification::centredLeft);
 
     if (! splitter_.isEmpty())
     {
-        g.setColour(theme::panelLight);
-        g.fillRect(splitter_);
-        g.setColour(theme::border);
-        g.drawHorizontalLine(splitter_.getCentreY(), static_cast<float>(splitter_.getX() + splitter_.getWidth() / 2 - 20),
-                             static_cast<float>(splitter_.getX() + splitter_.getWidth() / 2 + 20));
+        auto d = splitter_.toFloat();
+        g.setGradientFill(juce::ColourGradient::vertical(juce::Colours::black, d.getY(), juce::Colour(0xff111214), d.getBottom()));
+        g.fillRect(d);
+        g.setColour(theme::lineStrong);
+        g.fillRect(d.removeFromTop(1.0f));
+        g.setColour(theme::line);
+        g.fillRect(d.removeFromBottom(1.0f));
+    }
+    if (! laneArea_.isEmpty())
+    {
+        g.setColour(theme::panel);
+        g.fillRect(laneArea_);
+        g.setColour(theme::line);
+        g.fillRect(laneArea_.withLeft(laneArea_.getRight() - 1));
     }
 
     // status bar
+    auto bar = statusArea_.toFloat();
     g.setColour(theme::panel);
-    g.fillRect(statusArea_);
-    g.setColour(theme::border);
-    g.drawHorizontalLine(statusArea_.getY(), 0.0f, static_cast<float>(getWidth()));
-    auto s = statusArea_.reduced(8, 0);
-    g.setFont(theme::font(11.0f));
-    g.setColour(theme::text);
-    g.drawText(juce::String(ui::toolName(tool)) + "  |  " + status, s.removeFromLeft(s.getWidth() / 2), juce::Justification::centredLeft);
-    g.setColour(theme::dim);
-    g.drawText(juce::String("Clavion ") + CLAVION_VERSION + "  (c) 2026 " + CLAVION_AUTHOR
-                   + "  GPL-3.0-or-later  " + CLAVION_REPO_URL + "  not affiliated with Image-Line",
-               s, juce::Justification::centredRight);
+    g.fillRect(bar);
+    g.setColour(theme::line);
+    g.fillRect(bar.removeFromTop(1.0f));
+    bar.reduce(12.0f, 0.0f);
+
+    const auto tagFont = theme::ui(11.0f, theme::Weight::Bold, 0.06f);
+    const auto toolText = juce::String(ui::toolName(tool)).toUpperCase();
+    const float tagH = 19.0f;
+    const float tagW = theme::textWidth(tagFont, toolText) + 16.0f + theme::slant(tagH);
+    const auto tag = juce::Rectangle<float>(bar.getX(), bar.getCentreY() - tagH * 0.5f, tagW, tagH);
+    g.setGradientFill(theme::chromeActive(tag));
+    g.fillPath(theme::skewedRect(tag));
+    g.setColour(theme::onChrome);
+    g.setFont(tagFont);
+    g.drawText(toolText, tag, juce::Justification::centred, false);
+    bar.removeFromLeft(tagW + 10.0f);
+
+    const auto credits = juce::String("Clavion ") + CLAVION_VERSION + juce::String::fromUTF8(" \xc2\xb7 \xc2\xa9 2026 ") + CLAVION_AUTHOR
+                       + juce::String::fromUTF8(" \xc2\xb7 GPL-3.0-or-later \xc2\xb7 ")
+                       + juce::String(CLAVION_REPO_URL).fromFirstOccurrenceOf("://", false, false)
+                       + juce::String::fromUTF8(" \xc2\xb7 not affiliated with Image-Line");
+    const auto creditFont = theme::ui(10.0f, theme::Weight::Medium, 0.03f);
+    const float creditW = std::min(bar.getWidth() * 0.6f, theme::textWidth(creditFont, credits) + 4.0f);
+    g.setColour(theme::faint);
+    g.setFont(creditFont);
+    g.drawText(credits, bar.removeFromRight(creditW), juce::Justification::centredRight, true);
+    g.setColour(theme::secondary);
+    g.setFont(theme::ui(11.0f, theme::Weight::Medium));
+    g.drawText(status, bar.withTrimmedRight(10.0f), juce::Justification::centredLeft, true);
 }
 
 void ClavionEditor::paintOverChildren(juce::Graphics& g)
@@ -264,8 +299,8 @@ void ClavionEditor::paintOverChildren(juce::Graphics& g)
     if (proc.doc().pattern.empty() && panel_ == nullptr)
     {
         auto r = grid_->getBounds().withSizeKeepingCentre(420, 60);
-        g.setColour(theme::text.withAlpha(0.55f));
-        g.setFont(theme::font(14.0f));
+        g.setColour(theme::secondary.withAlpha(0.7f));
+        g.setFont(theme::ui(14.0f, theme::Weight::Medium));
         g.drawFittedText("Click to draw notes (P). Right click deletes.\nMenu Clavion > Help for routing to another Live track.",
                          r, juce::Justification::centred, 2);
     }
@@ -290,7 +325,7 @@ void ClavionEditor::mouseDrag(const juce::MouseEvent& e)
 {
     if (! draggingSplitter_)
         return;
-    laneHeight_ = statusArea_.getY() - kScrollW - e.getPosition().y - kSplitterH / 2;
+    laneHeight_ = statusArea_.getY() - kHScrollStrip - e.getPosition().y - kSplitterH / 2;
     resized();
 }
 
@@ -847,7 +882,7 @@ void ClavionEditor::openToolPanel(clv::Action which)
         case clv::Action::Flip: panel_ = ui::makeFlipPanel(*this); break;
         default: return;
     }
-    panel_->setSize(440, 200);
+    panel_->setSize(460, 200);
     addAndMakeVisible(*panel_);
     const auto area = grid_->getBounds();
     panel_->setTopLeftPosition(area.getRight() - panel_->getWidth() - 16, area.getY() + 12);

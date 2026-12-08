@@ -5,6 +5,8 @@
 | [JUCE](https://juce.com) 8.0.15 | plugin framework (VST3, AU, Standalone) | **AGPLv3** (used under this option) or commercial JUCE license | CMake FetchContent, pinned tag |
 | VST3 SDK (bundled in JUCE) | VST3 format | GPLv3 option / Steinberg license (see JUCE `modules/juce_audio_processors/format_types/VST3_SDK/LICENSE.txt`) | inside JUCE |
 | [Catch2](https://github.com/catchorg/Catch2) v3.16.1 | unit tests only (not shipped) | BSL-1.0 | CMake FetchContent, pinned tag |
+| [Chakra Petch](https://github.com/m4rc1e/Chakra-Petch) (Medium, SemiBold, Bold) | interface text, embedded in the plugin | SIL OFL 1.1 ([text](plugin/resources/fonts/OFL-ChakraPetch.txt)) | TTF files from google/fonts, unmodified |
+| [Pirata One](https://fonts.google.com/specimen/Pirata+One) | titles only (logo, dialog titles, lane tab), embedded in the plugin | SIL OFL 1.1, Reserved Font Name "Pirata" ([text](plugin/resources/fonts/OFL-PirataOne.txt)) | TTF file from google/fonts, unmodified |
 
 ## License compatibility
 

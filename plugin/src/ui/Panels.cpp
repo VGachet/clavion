@@ -9,9 +9,13 @@ namespace ui {
 
 namespace {
 
-constexpr int kTitleH = 26;
-constexpr int kButtonsH = 34;
-constexpr int kPad = 10;
+constexpr int kDragH = 40;      // title area that moves the dialog
+constexpr int kMargin = 26;     // left and right content margins
+constexpr int kContentTop = 50;
+constexpr int kGap = 14;        // between sections and rows
+constexpr int kButtonH = 30;
+constexpr int kKnobW = 86, kKnobH = 66, kKnobLabelH = 12;
+constexpr float kFrameTop = 10.0f;
 
 juce::String percent(double v) { return juce::String(juce::roundToInt(v * 100.0)) + "%"; }
 juce::String signedPercent(double v) { return (v > 0 ? "+" : "") + juce::String(juce::roundToInt(v * 100.0)) + "%"; }
@@ -22,6 +26,59 @@ juce::String timeMulLabel(double index)
     return names[std::clamp(juce::roundToInt(index) + 3, 0, 6)];
 }
 
+/** Octagon with `corner` px chamfers. */
+juce::Path chamfered(juce::Rectangle<float> r, float corner)
+{
+    juce::Path p;
+    p.startNewSubPath(r.getX() + corner, r.getY());
+    p.lineTo(r.getRight() - corner, r.getY());
+    p.lineTo(r.getRight(), r.getY() + corner);
+    p.lineTo(r.getRight(), r.getBottom() - corner);
+    p.lineTo(r.getRight() - corner, r.getBottom());
+    p.lineTo(r.getX() + corner, r.getBottom());
+    p.lineTo(r.getX(), r.getBottom() - corner);
+    p.lineTo(r.getX(), r.getY() + corner);
+    p.closeSubPath();
+    return p;
+}
+
+/** Section title followed by a line fading out to the right. */
+class SectionTitle final : public juce::Component
+{
+public:
+    explicit SectionTitle(juce::String t) : text_(t.toUpperCase()) { setInterceptsMouseClicks(false, false); }
+
+    void paint(juce::Graphics& g) override
+    {
+        const auto f = theme::ui(10.0f, theme::Weight::Bold, 0.16f);
+        const float tw = theme::textWidth(f, text_);
+        g.setColour(theme::secondary);
+        g.setFont(f);
+        g.drawText(text_, getLocalBounds().toFloat(), juce::Justification::centredLeft, false);
+        const float x0 = tw + 10.0f, x1 = static_cast<float>(getWidth());
+        if (x1 > x0)
+        {
+            const float y = std::round(static_cast<float>(getHeight()) * 0.5f);
+            g.setGradientFill(juce::ColourGradient(theme::lineStrong, x0, y, theme::lineStrong.withAlpha(0.0f), x1, y, false));
+            g.fillRect(x0, y, x1 - x0, 1.0f);
+        }
+    }
+
+private:
+    juce::String text_;
+};
+
+std::unique_ptr<juce::Label> fieldLabel(const juce::String& name, bool knob)
+{
+    auto l = std::make_unique<juce::Label>(juce::String(), name.toUpperCase());
+    l->setFont(knob ? theme::ui(10.0f, theme::Weight::Bold, 0.10f) : theme::ui(10.0f, theme::Weight::SemiBold, 0.06f));
+    l->setColour(juce::Label::textColourId, knob ? theme::text : theme::muted);
+    l->setJustificationType(knob ? juce::Justification::centred : juce::Justification::centredLeft);
+    l->setBorderSize({});
+    l->setInterceptsMouseClicks(false, false);
+    return l;
+}
+
 } // namespace
 
 ToolPanel::ToolPanel(ClavionEditor& e, juce::String t) : title(std::move(t)), ed_(e)
@@ -29,9 +86,10 @@ ToolPanel::ToolPanel(ClavionEditor& e, juce::String t) : title(std::move(t)), ed
     for (auto* b : { &accept_, &reset_, &cancel_ })
     {
         b->setWantsKeyboardFocus(false);
+        b->getProperties().set(theme::prop::dialog, true);
         addAndMakeVisible(b);
     }
-    accept_.setColour(juce::TextButton::buttonColourId, theme::accent.darker(0.5f));
+    accept_.getProperties().set(theme::prop::chrome, true);
     accept_.onClick = [this] { ed_.closePanel(true); };
     cancel_.onClick = [this] { ed_.closePanel(false); };
     reset_.onClick = [this] {
@@ -87,12 +145,9 @@ void ToolPanel::cancel()
 void ToolPanel::addSection(const juce::String& name)
 {
     Item it;
-    auto label = std::make_unique<juce::Label>(juce::String(), name);
-    label->setFont(theme::font(12.0f, true));
-    label->setColour(juce::Label::textColourId, theme::accent);
-    it.control = std::move(label);
-    it.width = 400;
-    it.height = 20;
+    it.control = std::make_unique<SectionTitle>(name);
+    it.width = 10000;
+    it.height = 12;
     it.lineBreak = true;
     addAndMakeVisible(*it.control);
     items_.push_back(std::move(it));
@@ -100,42 +155,43 @@ void ToolPanel::addSection(const juce::String& name)
 
 namespace {
 
-/** The value box is built before the panel joins the editor (and its look
-    and feel), so its colours are set on the slider itself. */
-void styleKnobTextBox(juce::Slider& s)
+std::unique_ptr<juce::Slider> makeKnob(double min, double max, double step, double value, bool bipolar,
+                                       std::function<juce::String(double)> format)
 {
-    s.setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-    s.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
-    s.setColour(juce::Slider::textBoxTextColourId, theme::text);
+    auto s = std::make_unique<juce::Slider>(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox);
+    s->setRange(min, max, step);
+    s->setValue(value, juce::dontSendNotification);
+    s->setRotaryParameters(juce::degreesToRadians(-135.0f) + juce::MathConstants<float>::twoPi,
+                           juce::degreesToRadians(135.0f) + juce::MathConstants<float>::twoPi, true);
+    s->setDoubleClickReturnValue(true, value);
+    s->setWantsKeyboardFocus(false);
+    s->setPopupDisplayEnabled(false, false, nullptr);
+    if (bipolar)
+        s->getProperties().set(theme::prop::bipolar, true);
+    if (format)
+        s->textFromValueFunction = std::move(format);
+    return s;
 }
 
 } // namespace
 
 void ToolPanel::addKnob(const juce::String& name, double min, double max, double step, float& value,
-                        std::function<juce::String(double)> format)
+                        std::function<juce::String(double)> format, bool bipolar)
 {
-    auto s = std::make_unique<juce::Slider>(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow);
-    s->setRange(min, max, step);
-    s->setValue(value, juce::dontSendNotification);
-    styleKnobTextBox(*s);
-    s->setTextBoxStyle(juce::Slider::TextBoxBelow, true, 66, 16);
-    s->setDoubleClickReturnValue(true, value);
-    s->setWantsKeyboardFocus(false);
-    if (format)
-        s->textFromValueFunction = format;
-    s->updateText();
+    auto s = makeKnob(min, max, step, value, bipolar, std::move(format));
     auto* raw = s.get();
     s->onValueChange = [this, raw, &value] {
         value = static_cast<float>(raw->getValue());
+        raw->repaint();
         preview();
     };
 
     Item it;
-    it.label = std::make_unique<juce::Label>(juce::String(), name);
-    it.label->setJustificationType(juce::Justification::centred);
-    it.label->setFont(theme::font(11.0f));
-    it.sync = [raw, &value] { raw->setValue(value, juce::dontSendNotification); };
+    it.label = fieldLabel(name, true);
+    it.sync = [raw, &value] { raw->setValue(value, juce::dontSendNotification); raw->repaint(); };
     it.kind = 1;
+    it.width = kKnobW;
+    it.height = kKnobH + 6 + kKnobLabelH;
     it.control = std::move(s);
     addAndMakeVisible(*it.control);
     addAndMakeVisible(*it.label);
@@ -144,28 +200,20 @@ void ToolPanel::addKnob(const juce::String& name, double min, double max, double
 
 void ToolPanel::addIntKnob(const juce::String& name, int min, int max, int& value, std::function<juce::String(double)> format)
 {
-    auto s = std::make_unique<juce::Slider>(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow);
-    s->setRange(min, max, 1.0);
-    s->setValue(value, juce::dontSendNotification);
-    styleKnobTextBox(*s);
-    s->setTextBoxStyle(juce::Slider::TextBoxBelow, true, 66, 16);
-    s->setDoubleClickReturnValue(true, value);
-    s->setWantsKeyboardFocus(false);
-    if (format)
-        s->textFromValueFunction = format;
-    s->updateText();
+    auto s = makeKnob(min, max, 1.0, value, false, std::move(format));
     auto* raw = s.get();
     s->onValueChange = [this, raw, &value] {
         value = juce::roundToInt(raw->getValue());
+        raw->repaint();
         preview();
     };
 
     Item it;
-    it.label = std::make_unique<juce::Label>(juce::String(), name);
-    it.label->setJustificationType(juce::Justification::centred);
-    it.label->setFont(theme::font(11.0f));
-    it.sync = [raw, &value] { raw->setValue(value, juce::dontSendNotification); };
+    it.label = fieldLabel(name, true);
+    it.sync = [raw, &value] { raw->setValue(value, juce::dontSendNotification); raw->repaint(); };
     it.kind = 1;
+    it.width = kKnobW;
+    it.height = kKnobH + 6 + kKnobLabelH;
     it.control = std::move(s);
     addAndMakeVisible(*it.control);
     addAndMakeVisible(*it.label);
@@ -185,13 +233,12 @@ void ToolPanel::addCombo(const juce::String& name, const juce::StringArray& item
     };
 
     Item it;
-    it.label = std::make_unique<juce::Label>(juce::String(), name);
-    it.label->setFont(theme::font(11.0f));
+    it.label = fieldLabel(name, false);
     it.sync = [raw, &index] { raw->setSelectedItemIndex(index, juce::dontSendNotification); };
     it.kind = 2;
     it.control = std::move(c);
-    it.width = width;
-    it.height = 44;
+    it.width = std::max(width, 130);
+    it.height = 12 + 6 + kButtonH;
     addAndMakeVisible(*it.control);
     addAndMakeVisible(*it.label);
     items_.push_back(std::move(it));
@@ -211,8 +258,8 @@ void ToolPanel::addToggle(const juce::String& name, bool& value)
     it.sync = [raw, &value] { raw->setToggleState(value, juce::dontSendNotification); };
     it.kind = 3;
     it.control = std::move(t);
-    it.width = 150;
-    it.height = 24;
+    it.width = 190;
+    it.height = 18;
     addAndMakeVisible(*it.control);
     items_.push_back(std::move(it));
 }
@@ -226,88 +273,124 @@ void ToolPanel::syncControls()
 
 void ToolPanel::paint(juce::Graphics& g)
 {
-    auto r = getLocalBounds().toFloat();
-    g.setColour(juce::Colours::black.withAlpha(0.35f));
-    g.fillRoundedRectangle(r.translated(2.0f, 3.0f), 6.0f);
-    g.setColour(theme::panel);
-    g.fillRoundedRectangle(r.reduced(0.5f), 6.0f);
-    g.setColour(theme::border);
-    g.drawRoundedRectangle(r.reduced(0.5f), 6.0f, 1.0f);
-    g.setColour(theme::panelLight);
-    g.fillRoundedRectangle(r.removeFromTop(static_cast<float>(kTitleH)).reduced(1.0f), 5.0f);
-    g.setColour(theme::text);
-    g.setFont(theme::font(13.0f, true));
-    g.drawText(title, getLocalBounds().removeFromTop(kTitleH).reduced(kPad, 0), juce::Justification::centredLeft);
+    const auto bounds = getLocalBounds().toFloat();
+
+    // chrome frame, 160 degree gradient
+    const auto outer = bounds.withTrimmedTop(kFrameTop);
+    {
+        const float a = juce::degreesToRadians(160.0f);
+        const juce::Point<float> dir { std::sin(a), -std::cos(a) };
+        const float len = std::abs(outer.getWidth() * dir.x) + std::abs(outer.getHeight() * dir.y);
+        const auto c = outer.getCentre();
+        juce::ColourGradient frame(juce::Colours::white, c - dir * (len * 0.5f), juce::Colour(0xff6e747c), c + dir * (len * 0.5f),
+                                   false);
+        frame.addColour(0.30, theme::lineStrong);
+        frame.addColour(0.55, theme::line);
+        frame.addColour(0.80, juce::Colour(0xffd9dde2));
+        g.setGradientFill(frame);
+        g.fillPath(chamfered(outer, 18.0f));
+    }
+
+    // body: radial ellipse 120% x 80% from the top centre
+    const auto inner = outer.reduced(2.0f);
+    {
+        const float rx = inner.getWidth() * 1.2f, ry = inner.getHeight() * 0.8f;
+        const juce::Point<float> c { inner.getCentreX(), inner.getY() };
+        juce::ColourGradient body(juce::Colour(0xff15161a), c, juce::Colour(0xff060607), c.translated(0.0f, ry * 0.7f), true);
+        juce::FillType fill(body);
+        fill.transform = juce::AffineTransform::scale(rx / ry, 1.0f, c.x, c.y);
+        g.setFillType(fill);
+        g.fillPath(chamfered(inner, 17.0f));
+    }
+
+    // title tab
+    const auto tf = theme::gothic(21.0f);
+    const float tw = theme::textWidth(tf, title) + 28.0f + theme::slant(26.0f);
+    theme::drawTag(g, { 30.0f, 0.0f, tw, 26.0f }, title, tf, theme::strokeTag, theme::bright);
+
     if (! showsTargetCount())
         return;
-    g.setColour(theme::dim);
-    g.setFont(theme::font(11.0f));
-    g.drawText(juce::String(static_cast<int>(targets_.size())) + " notes", getLocalBounds().removeFromTop(kTitleH).reduced(kPad, 0),
-               juce::Justification::centredRight);
+    const int n = static_cast<int>(targets_.size());
+    g.setColour(theme::muted);
+    g.setFont(theme::ui(10.0f, theme::Weight::SemiBold, 0.12f));
+    g.drawText(juce::String(n) + (n == 1 ? " NOTE" : " NOTES"),
+               juce::Rectangle<float>(bounds.getRight() - kMargin - 160.0f, 26.0f, 160.0f, 12.0f),
+               juce::Justification::centredRight, false);
 }
 
 void ToolPanel::resized()
 {
-    // Flow layout: rows of controls, wrapping at the panel width.
-    const int width = getWidth() - 2 * kPad;
-    int x = kPad, y = kTitleH + 8, rowH = 0, prevKind = 0;
+    // Rows of controls: a section or a change of control kind starts a row.
+    const int width = getWidth() - 2 * kMargin;
+    const int knobsPerRow = std::max(1, (width - 12 + 10) / (kKnobW + 10));
+    const int knobGap = knobsPerRow > 1 ? (width - 12 - knobsPerRow * kKnobW) / (knobsPerRow - 1) : 0;
+
+    int y = kContentTop, x = 0, rowH = 0, prevKind = -1;
+    const auto newRow = [&] {
+        if (rowH > 0)
+            y += rowH + kGap;
+        x = 0;
+        rowH = 0;
+    };
     for (auto& it : items_)
     {
-        // Toggles get their own rows: never mixed with knobs or combos.
-        const bool kindBreak = prevKind != 0 && prevKind != it.kind && (prevKind == 3 || it.kind == 3);
-        prevKind = it.kind;
-        if (it.lineBreak || kindBreak || x + it.width > kPad + width)
+        const int gap = it.kind == 1 ? knobGap : kGap;
+        const int w = std::min(it.width, width);
+        if (it.lineBreak || it.kind != prevKind || (x > 0 && x + gap + w > width - (it.kind == 1 ? 6 : 0)))
+            newRow();
+        if (x > 0)
+            x += gap;
+        else if (it.kind == 1)
+            x = 6;
+        prevKind = it.lineBreak ? -1 : it.kind;
+
+        const int left = kMargin + x;
+        switch (it.kind)
         {
-            if (x > kPad)
-            {
-                y += rowH + 6;
-                x = kPad;
-                rowH = 0;
-            }
+            case 1: // knob: value tag and dial, then the name
+                it.control->setBounds(left, y, kKnobW, kKnobH);
+                it.label->setBounds(left - 4, y + kKnobH + 6, kKnobW + 8, kKnobLabelH);
+                break;
+            case 2: // combo: name above
+                it.label->setBounds(left, y, w, 12);
+                it.control->setBounds(left + 4, y + 18, w - 4, kButtonH);
+                break;
+            default:
+                it.control->setBounds(left, y, w, it.height);
+                break;
         }
-        if (it.label != nullptr && it.height > 50)
-        {
-            it.label->setBounds(x, y, it.width, 14);
-            it.control->setBounds(x, y + 14, it.width, it.height - 14);
-        }
-        else if (it.label != nullptr)
-        {
-            it.label->setBounds(x, y, it.width, 14);
-            it.control->setBounds(x, y + 16, it.width, 24);
-        }
-        else
-            it.control->setBounds(x, y, std::min(it.width, width), it.height);
-        x += it.width + 6;
+        x += w;
         rowH = std::max(rowH, it.height);
         if (it.lineBreak)
-        {
-            y += rowH + 4;
-            x = kPad;
-            rowH = 0;
-        }
+            newRow();
     }
-    y += rowH + 10;
+    newRow();
+    y += 8;
 
-    auto buttons = juce::Rectangle<int>(kPad, y, width, kButtonsH - 8);
-    accept_.setBounds(buttons.removeFromRight(80));
-    buttons.removeFromRight(6);
-    cancel_.setBounds(buttons.removeFromRight(70));
-    reset_.setBounds(buttons.removeFromLeft(60));
+    const auto f = theme::ui(11.0f, theme::Weight::SemiBold, 0.08f);
+    const auto widthOf = [&](juce::TextButton& b) {
+        return theme::buttonWidth(f, b.getButtonText().toUpperCase(), 14.0f, static_cast<float>(kButtonH));
+    };
+    reset_.setBounds(kMargin + 4, y, widthOf(reset_), kButtonH);
+    int right = getWidth() - kMargin - 4;
+    accept_.setBounds(right - widthOf(accept_), y, widthOf(accept_), kButtonH);
+    right = accept_.getX() - 10;
+    cancel_.setBounds(right - widthOf(cancel_), y, widthOf(cancel_), kButtonH);
 
-    const int wanted = y + kButtonsH;
+    const int wanted = y + kButtonH + 24;
     if (getHeight() != wanted)
         setSize(getWidth(), wanted);
 }
 
 void ToolPanel::mouseDown(const juce::MouseEvent& e)
 {
-    if (e.y < kTitleH)
+    if (e.y < kDragH)
         dragger_.startDraggingComponent(this, e);
 }
 
 void ToolPanel::mouseDrag(const juce::MouseEvent& e)
 {
-    if (e.mouseDownPosition.y < kTitleH)
+    if (e.mouseDownPosition.y < kDragH)
         dragger_.dragComponent(this, e, nullptr);
 }
 
@@ -574,7 +657,8 @@ public:
                     [prop](double v) {
                         const auto s = juce::String(clv::formatProperty(prop, static_cast<float>(v)));
                         return s.fromFirstOccurrenceOf(" - ", false, false);
-                    });
+                    },
+                    clv::isBipolar(prop));
         }
         addSection("Note");
         addIntKnob("Key", 0, clv::kMaxKey, key_, [](double v) { return juce::String(clv::keyName(juce::roundToInt(v))); });

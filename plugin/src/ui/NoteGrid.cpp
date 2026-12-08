@@ -27,11 +27,41 @@ bool rightShift(const juce::MouseEvent& e)
 // ---------------------------------------------------------------------------
 juce::Rectangle<float> NoteGrid::noteRect(const clv::Note& n) const
 {
+    // 1 px gap before each note and above it: a 13 px row holds a 12 px note.
     const auto& v = ed_.view;
     const float x0 = v.tickToX(static_cast<double>(n.start));
     const float x1 = v.tickToX(static_cast<double>(n.end()));
-    return { x0, v.keyToY(n.key) + 1.0f, std::max(2.0f, x1 - x0), std::max(2.0f, v.keyHeight - 2.0f) };
+    return { x0 + 1.0f, v.keyToY(n.key) + 1.0f, std::max(2.0f, x1 - x0 - 1.0f), std::max(2.0f, v.keyHeight - 1.0f) };
 }
+
+namespace {
+
+/** Chrome note: reflection gradient, light rim, dark bottom edge, inner
+    highlight and a 1 px drop shadow. */
+void drawChromeNote(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour b, float alpha)
+{
+    const auto a = [alpha](juce::Colour c) { return c.withMultipliedAlpha(alpha); };
+    g.setColour(a(juce::Colours::black));
+    g.fillRect(r.withY(r.getBottom()).withHeight(1.0f));
+
+    auto grad = theme::noteReflection(b, r.getY(), r.getBottom());
+    grad.multiplyOpacity(alpha);
+    g.setGradientFill(grad);
+    g.fillRoundedRectangle(r, 1.0f);
+
+    if (r.getWidth() < 3.0f || r.getHeight() < 4.0f)
+        return;
+    g.setColour(a(theme::mix(b, juce::Colours::white, 0.75f)));
+    g.fillRect(r.withHeight(1.0f).reduced(1.0f, 0.0f));
+    g.fillRect(r.withWidth(1.0f).withTrimmedTop(1.0f).withTrimmedBottom(1.0f));
+    g.fillRect(r.withLeft(r.getRight() - 1.0f).withTrimmedTop(1.0f).withTrimmedBottom(1.0f));
+    g.setColour(a(theme::mix(b, juce::Colours::black, 0.60f)));
+    g.fillRect(r.withTop(r.getBottom() - 1.0f).reduced(1.0f, 0.0f));
+    g.setColour(a(juce::Colours::white.withAlpha(0.7f)));
+    g.fillRect(juce::Rectangle<float>(r.getX() + 1.0f, r.getY() + 1.0f, r.getWidth() - 2.0f, 1.0f));
+}
+
+} // namespace
 
 void NoteGrid::paint(juce::Graphics& g)
 {
@@ -44,28 +74,26 @@ void NoteGrid::paint(juce::Graphics& g)
     const int hi = std::min(clv::kMaxKey, v.yToKey(0.0f));
     const auto& scale = doc.scale;
 
-    // Rows
-    g.fillAll(theme::gridOutOfScale);
+    // 1. Key rows and their separators
+    g.fillAll(theme::rowOutOfScale);
     for (int k = lo; k <= hi; ++k)
     {
-        juce::Colour c = theme::isBlackKey(k) ? theme::gridBlackRow : theme::gridWhiteRow;
+        juce::Colour c = theme::isBlackKey(k) ? theme::rowBlack : theme::rowWhite;
         if (scale.type != 0 && scale.shading != 1)
         {
             if (! clv::inScale(k, scale.root, scale.type))
-                c = theme::gridOutOfScale;
+                c = theme::rowOutOfScale;
             else if (k % 12 == scale.root)
-                c = c.brighter(0.08f);
+                c = theme::mix(c, juce::Colours::white, 0.05f);
         }
+        const float y = v.keyToY(k);
         g.setColour(c);
-        g.fillRect(0.0f, v.keyToY(k), w, v.keyHeight);
-        if (k % 12 == 0)
-        {
-            g.setColour(theme::gridBeat);
-            g.drawHorizontalLine(static_cast<int>(v.keyToY(k) + v.keyHeight) - 1, 0.0f, w);
-        }
+        g.fillRect(0.0f, y, w, v.keyHeight);
+        g.setColour(k % 12 == 0 ? theme::rowLineC : theme::rowLine);
+        g.fillRect(0.0f, y + v.keyHeight - 1.0f, w, 1.0f);
     }
 
-    // Vertical grid
+    // 2. Steps, beats, bars
     const auto line = ed_.lineGrid();
     const auto bar = clv::ticksPerBar(doc.tsNumerator, doc.tsDenominator);
     const auto beat = clv::kPPQ * 4 / std::max<int>(1, doc.tsDenominator);
@@ -73,83 +101,92 @@ void NoteGrid::paint(juce::Graphics& g)
     const auto last = static_cast<clv::Tick>(v.xToTickExact(w)) + line;
     for (auto t = first; t <= last; t += line)
     {
-        g.setColour(t % bar == 0 ? theme::gridBar : (t % beat == 0 ? theme::gridBeat : theme::gridLine));
-        g.drawVerticalLine(static_cast<int>(v.tickToX(static_cast<double>(t))), 0.0f, h);
+        g.setColour(t % bar == 0 ? theme::gridBar : (t % beat == 0 ? theme::gridBeat : theme::gridStep));
+        g.fillRect(std::floor(v.tickToX(static_cast<double>(t))), 0.0f, 1.0f, h);
     }
 
-    // Past the pattern end
-    const float endX = v.tickToX(static_cast<double>(doc.pattern.length()));
+    // 3. Past the pattern end, then the loop end line
+    const float endX = std::floor(v.tickToX(static_cast<double>(doc.pattern.length())));
     if (endX < w)
     {
-        g.setColour(theme::pastEnd);
+        g.setColour(theme::outOfLoop);
         g.fillRect(juce::Rectangle<float>(std::max(0.0f, endX), 0.0f, w - std::max(0.0f, endX), h));
+        g.setColour(theme::text);
+        g.fillRect(endX, 0.0f, 1.0f, h);
     }
 
-    // Notes
-    const bool showLabels = v.keyHeight >= 11.0f;
-    g.setFont(theme::font(std::min(11.0f, v.keyHeight - 3.0f)));
+    // 4-5. Notes: unselected by colour, then selected on top
+    std::vector<const clv::Note*> visible;
+    visible.reserve(doc.pattern.notes().size());
     for (const auto& n : doc.pattern.notes())
     {
         if (n.key < lo || n.key > hi)
             continue;
-        auto r = noteRect(n);
+        const auto r = noteRect(n);
         if (r.getRight() < 0.0f || r.getX() > w)
             continue;
+        visible.push_back(&n);
+    }
+    std::stable_sort(visible.begin(), visible.end(), [&sel](const clv::Note* a, const clv::Note* b) {
+        const bool sa = sel.contains(a->id), sb = sel.contains(b->id);
+        if (sa != sb)
+            return sb;
+        return ! sa && a->color < b->color;
+    });
 
+    const bool showLabels = v.keyHeight >= 10.0f;
+    const auto labelFont = theme::ui(std::min(8.5f, v.keyHeight - 3.5f), theme::Weight::Bold);
+    for (const auto* np : visible)
+    {
+        const auto& n = *np;
+        const auto r = noteRect(n);
         const bool selected = sel.contains(n.id);
-        juce::Colour fill = theme::noteColour(n.color).withMultipliedBrightness(0.55f + 0.45f * n.velocity);
-        if (selected)
-            fill = theme::selection.interpolatedWith(fill, 0.25f);
-        if (n.muted)
-            fill = juce::Colour(0xff5b6268);
+        const auto base = selected ? theme::selected : theme::noteColour(n.color);
+        const float alpha = n.muted ? 0.35f : 1.0f;
+        drawChromeNote(g, r, base, alpha);
 
-        g.setColour(fill);
-        g.fillRoundedRectangle(r, 2.5f);
-        g.setColour(selected ? juce::Colours::white.withAlpha(0.85f) : fill.darker(0.6f));
-        g.drawRoundedRectangle(r, 2.5f, selected ? 1.4f : 1.0f);
-
-        // velocity bar at the top edge
-        g.setColour(juce::Colours::white.withAlpha(0.22f));
-        g.fillRect(r.withHeight(2.0f).withWidth(r.getWidth() * n.velocity).translated(0.0f, 1.0f));
-
+        const auto ink = theme::mix(base, juce::Colours::black, 0.85f).withMultipliedAlpha(alpha);
         if (n.slide || n.porta)
         {
             juce::Path p;
-            const float s = std::min(r.getHeight() - 2.0f, 8.0f);
+            const float s = std::min(r.getHeight() - 4.0f, 7.0f);
+            const float right = r.getRight() - 3.0f;
             if (n.slide)
-                p.addTriangle(r.getX() + 2.0f, r.getBottom() - 2.0f, r.getX() + 2.0f + s, r.getBottom() - 2.0f,
-                              r.getX() + 2.0f + s, r.getBottom() - 2.0f - s);
+                p.addTriangle(right - s, r.getBottom() - 2.0f, right, r.getBottom() - 2.0f, right, r.getBottom() - 2.0f - s);
             else
-                p.addEllipse(r.getX() + 2.0f, r.getCentreY() - s * 0.3f, s * 0.6f, s * 0.6f);
-            g.setColour(juce::Colours::black.withAlpha(0.6f));
+                p.addEllipse(right - s * 0.7f, r.getCentreY() - s * 0.35f, s * 0.7f, s * 0.7f);
+            g.setColour(ink.withMultipliedAlpha(0.7f));
             g.fillPath(p);
         }
         if (n.repeats > 0)
         {
             const auto step = clv::repeatLength(n.repeats);
-            g.setColour(juce::Colours::black.withAlpha(0.35f));
+            g.setColour(ink.withMultipliedAlpha(0.45f));
             for (auto t = n.start + step; t < n.end() && step > 0; t += step)
-                g.drawVerticalLine(static_cast<int>(v.tickToX(static_cast<double>(t))), r.getY() + 2.0f, r.getBottom() - 2.0f);
+                g.fillRect(std::floor(v.tickToX(static_cast<double>(t))), r.getY() + 2.0f, 1.0f, r.getHeight() - 4.0f);
         }
         if (n.group != 0)
         {
-            g.setColour(juce::Colours::black.withAlpha(0.5f));
-            g.fillEllipse(r.getRight() - 6.0f, r.getY() + 2.0f, 3.0f, 3.0f);
+            g.setColour(ink.withMultipliedAlpha(0.6f));
+            g.fillPath(theme::diamond({ r.getRight() - 4.5f, r.getY() + 4.0f }, 3.0f));
         }
-        if (showLabels && r.getWidth() > 30.0f)
+        if (showLabels && r.getWidth() > 22.0f)
         {
-            g.setColour(juce::Colours::black.withAlpha(0.75f));
-            g.drawText(clv::keyName(n.key), r.reduced(4.0f, 0.0f), juce::Justification::centredLeft, false);
+            g.setColour(ink);
+            g.setFont(labelFont);
+            g.drawText(clv::keyName(n.key), r.withTrimmedLeft(3.0f).withTrimmedRight(2.0f),
+                       juce::Justification::centredLeft, false);
         }
     }
 
-    // Gesture overlays
+    // 6. Gesture overlays and playhead
     if (gesture_ == Gesture::RectSelect || gesture_ == Gesture::ZoomRect)
     {
         const auto r = juce::Rectangle<float>(downPos_, getMouseXYRelative().toFloat());
-        g.setColour((gesture_ == Gesture::ZoomRect ? theme::accent2 : theme::selection).withAlpha(0.15f));
+        const auto c = gesture_ == Gesture::ZoomRect ? theme::secondary : theme::selected;
+        g.setColour(c.withAlpha(0.10f));
         g.fillRect(r);
-        g.setColour(gesture_ == Gesture::ZoomRect ? theme::accent2 : theme::selection);
+        g.setColour(c);
         g.drawRect(r, 1.0f);
     }
     if (gesture_ == Gesture::SliceLine)
@@ -157,15 +194,15 @@ void NoteGrid::paint(juce::Graphics& g)
         const auto t = ed_.snapNearest(static_cast<clv::Tick>(downTick_), false);
         const float x = v.tickToX(static_cast<double>(t));
         const auto m = getMouseXYRelative().toFloat();
-        g.setColour(theme::accent2);
+        g.setColour(theme::bright);
         g.drawLine(x, downPos_.y, x, m.y, 2.0f);
     }
 
     const double ph = ed_.playheadTick();
     if (ph >= 0.0)
     {
-        g.setColour(theme::playhead.withAlpha(0.8f));
-        g.drawVerticalLine(static_cast<int>(v.tickToX(ph)), 0.0f, h);
+        g.setColour(theme::playhead.withAlpha(0.9f));
+        g.fillRect(std::floor(v.tickToX(ph)), 0.0f, 1.0f, h);
     }
 }
 

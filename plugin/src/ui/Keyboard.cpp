@@ -10,43 +10,59 @@ void Keyboard::paint(juce::Graphics& g)
 {
     const auto& v = ed_.view;
     const auto& scale = ed_.proc.doc().scale;
-    const float w = static_cast<float>(getWidth());
+    const float w = static_cast<float>(getWidth()) - 1.0f; // right border
     const int lo = std::max(0, v.yToKey(static_cast<float>(getHeight())));
     const int hi = std::min(clv::kMaxKey, v.yToKey(0.0f));
     const auto layout = ed_.layout();
+    const float blackW = std::round(w * 46.0f / 75.0f);
 
-    g.fillAll(theme::background);
+    // key.white: horizontal chrome
+    juce::ColourGradient white(juce::Colour(0xff8d939b), 0.0f, 0.0f, juce::Colour(0xffc3c8ce), w, 0.0f, false);
+    white.addColour(0.16, juce::Colour(0xffe6e9ec));
+    white.addColour(0.60, juce::Colour(0xfff7f8f9));
+
+    g.fillAll(theme::window);
     for (int k = lo; k <= hi; ++k)
     {
         const float y = v.keyToY(k);
         const bool black = theme::isBlackKey(k);
-        auto row = juce::Rectangle<float>(0.0f, y, w, v.keyHeight);
+        const auto row = juce::Rectangle<float>(0.0f, y, w, v.keyHeight);
 
-        juce::Colour c = black ? juce::Colour(0xff15181b) : juce::Colour(0xffe9edf0);
-        if (scale.type != 0 && scale.shading == 2 && ! clv::inScale(k, scale.root, scale.type))
-            c = c.interpolatedWith(theme::background, 0.55f);
-        if (k > clv::kMaxMidiKey)
-            c = c.withMultipliedAlpha(0.4f);
-        if (k == playing_)
-            c = theme::accent;
-        g.setColour(c);
-        g.fillRect(black ? row.withWidth(w * 0.62f) : row);
+        g.setGradientFill(white);
+        g.fillRect(row);
+        g.setColour(juce::Colour(0xff6e747c));
+        g.fillRect(row.withTop(row.getBottom() - 1.0f));
+
         if (black)
         {
-            g.setColour(juce::Colour(0xffe9edf0));
-            g.fillRect(row.withTrimmedLeft(w * 0.62f));
+            const auto bk = row.withWidth(blackW - 1.0f);
+            g.setGradientFill(juce::ColourGradient::vertical(juce::Colour(0xff34363b), bk.getY(), juce::Colours::black,
+                                                             bk.getBottom()));
+            g.fillRect(bk);
+            g.setColour(theme::lineStrong);
+            g.fillRect(juce::Rectangle<float>(bk.getRight(), y, 1.0f, v.keyHeight));
         }
-        g.setColour(juce::Colour(0x40000000));
-        g.drawHorizontalLine(static_cast<int>(y + v.keyHeight), 0.0f, w);
+
+        auto shade = juce::Colours::transparentBlack;
+        if (scale.type != 0 && scale.shading == 2 && ! clv::inScale(k, scale.root, scale.type))
+            shade = juce::Colours::black.withAlpha(0.45f);
+        if (k > clv::kMaxMidiKey)
+            shade = juce::Colours::black.withAlpha(0.6f);
+        if (k == playing_)
+            shade = theme::selected.withAlpha(0.55f);
+        if (! shade.isTransparent())
+        {
+            g.setColour(shade);
+            g.fillRect(black ? row.withWidth(blackW) : row);
+        }
 
         const bool isC = k % 12 == 0;
         const bool isRoot = scale.type != 0 && k % 12 == scale.root;
-        if ((isC || (ed_.keyLabels && v.keyHeight >= 12.0f)) && v.keyHeight >= 9.0f)
+        if (! black && (isC || (ed_.keyLabels && v.keyHeight >= 12.0f)) && v.keyHeight >= 9.0f)
         {
-            g.setColour(isRoot ? theme::accent.darker(0.5f) : juce::Colour(0xff4a545c));
-            g.setFont(theme::font(std::min(11.0f, v.keyHeight - 2.0f), isC));
-            if (isC || ! black)
-                g.drawText(clv::keyName(k), row.withTrimmedRight(4.0f), juce::Justification::centredRight, false);
+            g.setColour(isC || isRoot ? juce::Colours::black : theme::line);
+            g.setFont(theme::ui(std::min(8.5f, v.keyHeight - 3.0f), isC || isRoot ? theme::Weight::Bold : theme::Weight::SemiBold));
+            g.drawText(clv::keyName(k), row.withTrimmedRight(5.0f), juce::Justification::centredRight, false);
         }
 
         if (ed_.typingPiano)
@@ -71,19 +87,23 @@ void Keyboard::paint(juce::Graphics& g)
                         label += juce::String(clv::toUtf8(ch)).toUpperCase();
                 if (label.isNotEmpty())
                 {
-                    const float bw = 13.0f * static_cast<float>(label.length()) + 2.0f;
-                    auto badge = juce::Rectangle<float>(w * 0.62f - bw - 2.0f, y + 1.0f, bw, v.keyHeight - 2.0f);
-                    g.setColour(theme::accent2.withAlpha(0.9f));
-                    g.fillRoundedRectangle(badge, 2.0f);
-                    g.setColour(juce::Colours::black);
-                    g.setFont(theme::font(std::min(11.0f, v.keyHeight - 3.0f), true));
+                    const auto f = theme::ui(std::min(9.0f, v.keyHeight - 3.0f), theme::Weight::Bold);
+                    const float bw = theme::textWidth(f, label) + 8.0f + theme::slant(v.keyHeight - 2.0f);
+                    const auto badge = juce::Rectangle<float>(blackW - bw - 3.0f, y + 1.0f, bw, v.keyHeight - 2.0f);
+                    const auto body = theme::skewedRect(badge);
+                    g.setGradientFill(theme::chromeActive(badge));
+                    g.fillPath(body);
+                    g.setColour(juce::Colours::white);
+                    g.strokePath(body, juce::PathStrokeType(1.0f));
+                    g.setColour(theme::onChrome);
+                    g.setFont(f);
                     g.drawText(label, badge, juce::Justification::centred, false);
                 }
             }
         }
     }
-    g.setColour(theme::border);
-    g.drawVerticalLine(getWidth() - 1, 0.0f, static_cast<float>(getHeight()));
+    g.setColour(theme::line);
+    g.fillRect(juce::Rectangle<float>(w, 0.0f, 1.0f, static_cast<float>(getHeight())));
 }
 
 void Keyboard::mouseDown(const juce::MouseEvent& e)

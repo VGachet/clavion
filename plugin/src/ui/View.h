@@ -35,9 +35,9 @@ inline const char* toolName(Tool t)
 /** Shared scroll / zoom of the grid, ruler, keyboard and event lane. */
 struct ViewState
 {
-    double pxPerTick = 96.0 / clv::kPPQ; // 96 px per beat
+    double pxPerTick = 68.0 / clv::kPPQ; // 68 px per beat, 17 px per step
     double scrollTick = 0.0;             // tick at x = 0
-    float keyHeight = 14.0f;
+    float keyHeight = 13.0f;
     float topKey = 86.0f;                // key whose row starts at y = 0 (fractional = scrolled)
 
     static constexpr double kMinPxPerTick = 2.0 / clv::kPPQ;
