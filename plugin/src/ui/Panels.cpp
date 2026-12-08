@@ -132,6 +132,7 @@ void ToolPanel::accept()
     if (hadSelection && ! result_.empty())
         ed_.proc.selection().set(result_);
     ed_.proc.selection().prune(ed_.proc.doc().pattern);
+    accepted();
 }
 
 void ToolPanel::cancel()
@@ -705,6 +706,13 @@ private:
 
     void resetParams() override { load(); }
     bool showsTargetCount() const override { return false; }
+
+    /** The edited note becomes the template of the next notes. */
+    void accepted() override
+    {
+        if (const auto* n = ed_.proc.doc().pattern.find(id_))
+            ed_.useAsBrush(*n);
+    }
 
     clv::NoteId id_;
     clv::Note original_;

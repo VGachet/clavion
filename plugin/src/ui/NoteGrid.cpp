@@ -289,9 +289,8 @@ void NoteGrid::startMoveLike(Gesture g, const clv::Note& anchor, const juce::Mou
     gesture_ = g;
     proc.beginGesture();
 
-    // Last touched note becomes the brush (length + properties, PR-WIN-12).
-    ed_.brush = anchor;
-    ed_.brush.id = clv::kInvalidNoteId;
+    // Last touched note becomes the brush: every property, colour included (PR-WIN-12).
+    ed_.useAsBrush(anchor);
     if (g == Gesture::Move || g == Gesture::Clone)
     {
         lastAuditionKey_ = anchor.key;

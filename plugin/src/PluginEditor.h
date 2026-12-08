@@ -59,6 +59,11 @@ public:
     ui::ViewState view;
     ui::Tool tool = ui::Tool::Draw;
     clv::Note brush;                                  // last touched note (PR-WIN-12)
+
+    /** The note becomes the template of new notes: length, velocity, pan,
+        release, Mod X/Y, fine pitch, repeats, colour, slide and porta
+        (the toolbar colour and the Slide / Porta toggles follow). */
+    void useAsBrush(const clv::Note& n);
     clv::NoteProperty laneProperty = clv::NoteProperty::Velocity;
     bool typingPiano = false;
     int pianoOctave = 0;

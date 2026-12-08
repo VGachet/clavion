@@ -344,6 +344,18 @@ void ClavionEditor::viewChanged()
     lane_->repaint();
 }
 
+void ClavionEditor::useAsBrush(const clv::Note& n)
+{
+    brush = n;
+    brush.id = clv::kInvalidNoteId;
+    brush.muted = false;
+    brush.group = 0;
+    currentColor = n.color;
+    slideToggle = n.slide;
+    portaToggle = n.porta && ! n.slide;
+    toolbar_->refresh();
+}
+
 void ClavionEditor::documentChanged()
 {
     toolbar_->refresh();

@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 ## [Unreleased]
 
 ### Changed
+- Clicking a note makes it the exact template of the next notes, colour included: the toolbar colour and the Slide / Porta toggles follow the note. Accepting the Note properties dialog does the same.
 - New "Temper chrome" look: near-black surfaces, chrome gradients, slanted buttons and tags, chrome-reflection notes, diamond event-lane heads, chamfered dialogs with chrome knobs (value ring, needle, value tag). Layout metrics follow the style spec (toolbar 44 px, rows 13 px, 17 px steps by default).
 - Embedded fonts: Chakra Petch for all text, Pirata One for titles only (both SIL OFL 1.1, see THIRD_PARTY.md).
 

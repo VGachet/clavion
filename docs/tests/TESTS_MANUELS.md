@@ -48,7 +48,7 @@ Durée estimée : sections 0 à 5 environ 1 h 30 ; section 7 (comparaison avec F
 Prépare le pattern de démo. Teste chaque outil avec sa touche (P, B, N, D, T, C, E, Z, Y) et avec son bouton dans la barre.
 
 ### Draw (P)
-- [ ] **T-3.1** (D-1) Clic sur le fond : une note apparaît, avec la longueur et les propriétés de la dernière note touchée (PR-WIN-12). Glisser avant de relâcher : elle se déplace. La note s'entend (audition).
+- [ ] **T-3.1** (D-1) Clic sur le fond : une note apparaît, copie exacte de la dernière note touchée (PR-WIN-12) : longueur, vélocité, pan, release, Mod X/Y, fine pitch, repeats, couleur, slide et porta. Après un clic sur une note, le bouton COL et les boutons SLIDE / PORTA prennent ses valeurs. Après Accept dans Note properties (couleur changée par exemple), la note suivante reprend ces valeurs. Glisser avant de relâcher : elle se déplace. La note s'entend (audition).
 - [ ] **T-3.2** (D-2) Shift gauche + glisser sur le fond : la note s'étire pendant le glisser.
 - [ ] **T-3.3** (D-3, M-1, K-5) Alt maintenu : ajout et déplacement sans snap.
 - [ ] **T-3.4** (M-1) Glisser une note : elle suit le snap. Déplacer une sélection de plusieurs notes : elles bougent ensemble.

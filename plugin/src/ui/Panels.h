@@ -39,6 +39,8 @@ protected:
     virtual clv::Ids run(clv::Pattern& p, const clv::Ids& targets) = 0;
     virtual void resetParams() {}
     virtual bool showsTargetCount() const { return true; }
+    /** Called after the change was committed. */
+    virtual void accepted() {}
 
     void preview();
     void addKnob(const juce::String& name, double min, double max, double step, float& value,
